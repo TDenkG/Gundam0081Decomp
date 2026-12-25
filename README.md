@@ -4,7 +4,7 @@ A native Windows port of *Kidou Senshi Gundam Senki Record U.C. 0081* (*Mobile S
 
 > **In development. There is no download yet.** Progress is posted here.
 
-The aim is a proper, modern PC version: a renderer of its own, high frame rates, ultrawide, English text, and code that people can read and mod.
+The aim is a proper, modern PC version: a renderer of its own, improved performance, ultrawide availability, English text and subtitle translation, and readable code.
 
 ## Progress
 
@@ -12,11 +12,11 @@ The aim is a proper, modern PC version: a renderer of its own, high frame rates,
 
 | Part | Status |
 |---|---|
-| Game runs natively on Windows, no emulator | Working |
+| Game runs natively on Windows | Working |
 | Update 1.02 | Working |
 | 60, 120, 144 and 165 FPS | Working, being polished |
-| Resolutions up to 4K, anti-aliasing | Working |
-| Ultrawide battles, wider field of view | Working |
+| Resolutions up to 4K with anti-aliasing | Working |
+| Ultrawide and field of view options | Working |
 | Longer draw and model detail distances | Working |
 | Suit shadows and contact shadows | Working |
 | English menus and dialogue | Working |
@@ -42,7 +42,7 @@ The new renderer draws from the game's own scene instead of translating PS3 grap
 
 ## Will I need the game?
 
-Yes. No game files are or will be included. You'll need your own copy of the Japanese disc (BLJS10050) and its 1.02 update.
+Yes. No game files are or will be included. You'll need your own copy of the Japanese disc (BLJS10050) and its 1.02 update. You'll need your own DLC keys to access DLC content, too.
 
 ## When is it out?
 
@@ -50,6 +50,6 @@ There's no date. It will be released here and on [RecompLauncher](https://recomp
 
 ## Credits
 
-Built with [ps3recomp-ce](https://github.com/dysasm/ps3recomp-ce), [SDL3](https://github.com/libsdl-org/SDL), [FFmpeg](https://ffmpeg.org) and [Ghidra](https://ghidra-sre.org).
+Built with Claude, [ps3recomp-ce](https://github.com/dysasm/ps3recomp-ce), [SDL3](https://github.com/libsdl-org/SDL), [FFmpeg](https://ffmpeg.org) and [Ghidra](https://ghidra-sre.org).
 
 This is an unofficial fan project. It isn't affiliated with or endorsed by Bandai Namco, Sotsu, Sunrise or Sony. The game and its names belong to their owners.
