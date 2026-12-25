@@ -50,7 +50,7 @@ Yes. No game files are or will be included. You'll need your own copy of the Jap
 
 ## When is it out?
 
-There's no date. It will be released here and on [RecompLauncher](https://recomplauncher.com) when it's ready. To hear about it, press **Watch**, then **Custom**, then **Releases** at the top of this page.
+There's no date. It will be released here, [RecompLauncher](https://recomplauncher.com), and [QuiverLauncher](https://quiverlauncher.com) when it's ready. To hear about it, press **Watch**, then **Custom**, then **Releases** at the top of this page.
 
 ## Credits
 
