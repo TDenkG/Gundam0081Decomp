@@ -1,0 +1,234 @@
+address,kind,name,file,status,notes
+0x000129B4,function,Block20_Reset,src/game/free_mission.cpp,decompiled+verified,clears a 0x20-byte block; field_00=1 (twin at 0x129EC)
+0x000129EC,function,Block20_Reset,src/game/free_mission.cpp,decompiled+verified,identical twin of 0x129B4
+0x00012A24,function,Block20_StartC,src/game/free_mission.cpp,decompiled+verified,mode C on; time=f1
+0x00012A40,function,Block20_SetVec,src/game/free_mission.cpp,decompiled+verified,vec[0..2] at +0x10 = f1,f2,f3
+0x00012A50,function,Block20_StartB,src/game/free_mission.cpp,decompiled+verified,mode B on; value=f1 (1.0 if not above 0); vec cleared; time=f2
+0x00012B0C,function,Block20_StartA,src/game/free_mission.cpp,decompiled+verified,mode A on; as StartB otherwise
+0x00012BC8,function,Block20_IsIdle,src/game/free_mission.cpp,decompiled+verified,1 when mode bytes +4/+5/+6 are all 0
+0x00012BF8,function,FreeMission_ClearState,src/game/free_mission.cpp,decompiled+verified,clears +0x12820..+0x1282C
+0x00012C24,function,FreeMission_SetDefaultUnitA,src/game/free_mission.cpp,decompiled+verified,unit slot i of array A (+0x12C44) = a GM (suit 63) with weapons 11/67/126; pilot and team position i
+0x00012CCC,function,FreeMission_ResetOrder,src/game/free_mission.cpp,decompiled+verified,order[i]=i at +0x13184; -1 at +0x131A4
+0x00012D04,function,FreeMission_ResetUnitsA,src/game/free_mission.cpp,decompiled+verified,ResetOrder then SetDefaultUnitA for 0..7
+0x00012D58,function,FreeMission_SetMission,src/game/free_mission.cpp,decompiled+verified,mission number at +0x12830; when g_014FB820==0 also sets +0x12834..+0x12848
+0x00012D94,function,FreeMission_IsNumberSpecial,src/game/free_mission.cpp,decompiled+verified,+0x14EA4 is one of 13,14,15,16,20
+0x00012DD8,function,FreeMission_GetSideTable,src/game/free_mission.cpp,decompiled+verified,1 -> 0x014ACA20; 2 -> 0x014ACA00; else 0
+0x00012E04,function,FreeMission_ReturnZero,src/game/free_mission.cpp,decompiled+verified,always 0
+0x00012E0C,function,FreeMission_ReturnZero,src/game/free_mission.cpp,decompiled+verified,always 0 (twin)
+0x00012E14,function,FreeMission_TrySetLatch,src/game/free_mission.cpp,decompiled+verified,sets the once-only latch +0x14E98; 1 if it was clear
+0x00012E3C,function,FreeMission_IsLatchClear,src/game/free_mission.cpp,decompiled+verified,1 while +0x14E98 is 0
+0x00012E60,function,FreeMission_SetStateA,src/game/free_mission.cpp,decompiled+verified,int8 at +0x12820
+0x00012E6C,function,FreeMission_GetStateA,src/game/free_mission.cpp,decompiled+verified,int8 at +0x12820
+0x00012E7C,function,FreeMission_SetStateB,src/game/free_mission.cpp,decompiled+verified,int8 at +0x12821
+0x00012E88,function,FreeMission_GetStateB,src/game/free_mission.cpp,decompiled+verified,int8 at +0x12821 (returned zero-extended from 32 bits)
+0x00012E9C,function,FreeMission_SetStateC,src/game/free_mission.cpp,decompiled+verified,int8 at +0x12822
+0x00012EA8,function,FreeMission_GetStateC,src/game/free_mission.cpp,decompiled+verified,int8 at +0x12822
+0x00012EB8,function,FreeMission_SetStateValue,src/game/free_mission.cpp,decompiled+verified,float at +0x12824
+0x00012EC4,function,FreeMission_GetStateValue,src/game/free_mission.cpp,decompiled+verified,float at +0x12824
+0x00012ED0,function,FreeMission_SetFlag2,src/game/free_mission.cpp,decompiled+verified,bit 2 of +0x12823
+0x00012EF8,function,FreeMission_GetFlag2,src/game/free_mission.cpp,decompiled+verified,bit 2 of +0x12823
+0x00012F08,function,FreeMission_IsMission100or150,src/game/free_mission.cpp,decompiled+verified,mission number 100 or 150
+0x00012F3C,function,FreeMission_IsMission117or167,src/game/free_mission.cpp,decompiled+verified,mission number 117 or 167
+0x00012FDC,function,FreeMission_SetTeamUnit,src/game/free_mission.cpp,decompiled+verified,copies a unit into team position 0-7 (+0x12EE4); negative position = the unit's own team_pos
+0x000130EC,function,FreeMission_GetTeamUnit,src/game/free_mission.cpp,decompiled+verified,copies the unit in team position 0-7 out
+0x000131C8,function,FreeMission_PackTeamUnit,src/game/free_mission.cpp,decompiled+verified,writes a team unit in the 0x2C-byte compact form (PackedUnit)
+0x0001329C,function,FreeMission_UnpackTeamUnit,src/game/free_mission.cpp,decompiled+verified,compact unit -> team position 0-7 (+0x12EE4); reverse of PackTeamUnit
+0x000133D0,function,FreeMission_SetRecord5C,src/game/free_mission.cpp,decompiled+verified,record i (0-7) at +0x12864 (0x5C bytes) from its 0x18-byte compact form
+0x00013494,function,FreeMission_PackRecord5C,src/game/free_mission.cpp,decompiled+verified,record i -> 0x18-byte compact form
+0x0001356C,function,FreeMission_FindUnitAByOrder,src/game/free_mission.cpp,decompiled+verified,array-A unit whose order entry (+0x13184) is i
+0x000135B8,function,FreeMission_GetRecord5C,src/game/free_mission.cpp,decompiled+verified,address of record i at +0x12864
+0x000135D0,function,FreeMission_GetRecord30,src/game/free_mission.cpp,decompiled+verified,address of 0x30-byte record i at +0x131A8 (record 0 if out of range)
+0x00013600,function,FreeMission_GetPlayer,src/game/free_mission.cpp,decompiled+verified,address of player record p (0x360 bytes at +0x13338); p<0 = current (+0x13334)
+0x00013648,function,FreeMission_SetPlayerWord,src/game/free_mission.cpp,decompiled+verified,per-player word at +0x14E38
+0x00013678,function,FreeMission_GetPlayerWord,src/game/free_mission.cpp,decompiled+verified,per-player word at +0x14E38
+0x000136AC,function,FreePlayer_SetByte00,src/game/free_mission.cpp,decompiled+verified,player record +0x00
+0x000136E0,function,FreePlayer_GetByte00,src/game/free_mission.cpp,decompiled+verified,player record +0x00
+0x00013704,function,FreePlayer_SetWord04,src/game/free_mission.cpp,decompiled+verified,player record +0x04
+0x00013738,function,FreePlayer_GetWord04,src/game/free_mission.cpp,decompiled+verified,player record +0x04
+0x00013760,function,FreePlayer_SetWord94,src/game/free_mission.cpp,decompiled+verified,player record +0x94
+0x00013794,function,FreePlayer_GetWord94,src/game/free_mission.cpp,decompiled+verified,player record +0x94
+0x000137BC,function,FreePlayer_SetWord9C,src/game/free_mission.cpp,decompiled+verified,player record +0x9C
+0x000137F0,function,FreePlayer_GetWord9C,src/game/free_mission.cpp,decompiled+verified,player record +0x9C
+0x00013818,function,FreePlayer_SetWordA0,src/game/free_mission.cpp,decompiled+verified,player record +0xA0
+0x0001384C,function,FreePlayer_GetWordA0,src/game/free_mission.cpp,decompiled+verified,player record +0xA0
+0x00013874,function,FreePlayer_SetWordA4,src/game/free_mission.cpp,decompiled+verified,player record +0xA4
+0x000138A8,function,FreePlayer_GetWordA4,src/game/free_mission.cpp,decompiled+verified,player record +0xA4
+0x000138D0,function,FreePlayer_GetEntryA8,src/game/free_mission.cpp,decompiled+verified,address of 8-byte entry k at player +0xA8
+0x00013910,function,FreePlayer_GetWord10,src/game/free_mission.cpp,decompiled+verified,player record +0x10
+0x00013938,function,FreePlayer_GetWord74,src/game/free_mission.cpp,decompiled+verified,word k at player +0x74
+0x00013984,function,FreeMission_GetMissionByte0A,src/game/free_mission.cpp,decompiled+verified,byte +0x0A of the current mission's record (mission table find 0x1E00C)
+0x000139D8,function,FreeMission_GetMissionValue,src/game/free_mission.cpp,decompiled+verified,0x1E078(mission table, current mission)
+0x00015038,function,FreeMission_CanBuySuit,src/game/free_mission.cpp,decompiled+verified,the shop's check: disc suits -> Progress_IsSuitAvailable(self+0x18); DLC suits -> licence ("mscode" category) when +0x2820 is set; never if availability > 4
+0x00016060,function,FreeMission_CanBuyPart,src/game/free_mission.cpp,decompiled+verified,shop check for custom parts (cparts_base; licence category cpcode; unlock flags progress+0x9E2C)
+0x0001618C,function,FreeMission_CanBuyWeapon,src/game/free_mission.cpp,decompiled+verified,shop check for weapons (weapon_base at 0x014AD410, wpcode, unlock check 0x1B93C)
+0x0001B9AC,function,Progress_IsSuitAvailable,src/game/progress.cpp,decompiled+verified,unlock flag at progress+0x9B2C+suit AND MsBase_GetFlag27; 1 if the suit table isn't loaded
+0x0001CFDC,function,CPartsTable_Construct,src/game/cparts.cpp,decompiled+verified,zeroes the table; sets the global pointer 0x014ACC50 (twin 0x1CFF4)
+0x0001CFF4,function,CPartsTable_Construct,src/game/cparts.cpp,decompiled+verified,twin of 0x1CFDC
+0x0001D00C,function,CPartsTable_Destruct,src/game/cparts.cpp,decompiled+verified,clears the global pointer (twin 0x1D01C)
+0x0001D01C,function,CPartsTable_Destruct,src/game/cparts.cpp,decompiled+verified,twin of 0x1D00C
+0x0001D02C,function,CParts_Find,src/game/cparts.cpp,decompiled+verified,part by id (0x34-byte records; wrap search like MsBase_Find)
+0x0001D08C,function,CParts_GetEffectKind,src/game/cparts.cpp,decompiled+verified,effect 0/1 kind (+0x14/+0x1C)
+0x0001D0F0,function,CParts_GetEffectValue,src/game/cparts.cpp,decompiled+verified,effect 0/1 amount (+0x18/+0x20)
+0x0001D154,function,CParts_GetField24,src/game/cparts.cpp,decompiled+verified,+0x24
+0x0001D18C,function,CParts_GetPrice,src/game/cparts.cpp,decompiled+verified,+0x28
+0x0001D1C4,function,CParts_GetGroup,src/game/cparts.cpp,decompiled+verified,+0x2C
+0x0001D1FC,function,CParts_GetRank,src/game/cparts.cpp,decompiled+verified,+0x30
+0x0001D234,function,CParts_IsDlc,src/game/cparts.cpp,decompiled+verified,licence != 0
+0x0001D27C,function,CParts_HasPrice,src/game/cparts.cpp,decompiled+verified,price != 0
+0x0001D2C4,function,CParts_GetAvailability,src/game/cparts.cpp,decompiled+verified,+0x04; 2 if not found
+0x0001D2FC,function,CParts_IsSold,src/game/cparts.cpp,decompiled+verified,availability > 0
+0x0001D340,function,CParts_GetNameKey,src/game/cparts.cpp,decompiled+verified,hash of "$code_<code>"
+0x0001D3B8,function,CParts_GetName,src/game/cparts.cpp,decompiled+verified,name from the text table
+0x0001D3F0,function,CPartsTable_Load,src/game/cparts.cpp,decompiled+verified,count and records from cparts_base.prm
+0x0001E80C,function,MsBaseTable_Construct,src/game/ms_base.cpp,decompiled+verified,complete-object constructor; sets g_msBaseTable
+0x0001E828,function,MsBaseTable_Construct,src/game/ms_base.cpp,decompiled+verified,base-object constructor (identical code)
+0x0001E844,function,MsBaseTable_Destruct,src/game/ms_base.cpp,decompiled+verified,clears g_msBaseTable
+0x0001E854,function,MsBaseTable_Destruct,src/game/ms_base.cpp,decompiled+verified,second destructor (identical code)
+0x0001E864,function,MsBase_Find,src/game/ms_base.cpp,decompiled+verified,wrap-round search from index id; quirks kept (negative id -> first record; id >= 2*count reads past the end)
+0x0001E8E4,function,MsBase_GetSideCode,src/game/ms_base.cpp,decompiled+verified,4 for faction 1 (Zeon) else 1; 0 if missing; meaning of the code unknown
+0x0001E93C,function,MsBase_IsSold,src/game/ms_base.cpp,decompiled+verified,availability > 0
+0x0001E97C,function,MsBase_GetAvailability,src/game/ms_base.cpp,decompiled+verified,0xFFFFFFFF if missing
+0x0001E9B0,function,MsBase_GetFaction,src/game/ms_base.cpp,decompiled+verified,-1 if missing or > 1
+0x0001EA14,function,MsBase_IsDlc,src/game/ms_base.cpp,decompiled+verified,licence != 0
+0x0001EA58,function,MsBase_GetFieldD8,src/game/ms_base.cpp,decompiled+verified,
+0x0001EA8C,function,MsBase_GetFieldD4,src/game/ms_base.cpp,decompiled+verified,default 1.0
+0x0001EAC0,function,MsBase_GetFieldD0,src/game/ms_base.cpp,decompiled+verified,default 18.0
+0x0001EAF4,function,MsBase_GetModelName,src/game/ms_base.cpp,decompiled+verified,address of record+0x14
+0x0001EB28,function,MsBase_GetField88,src/game/ms_base.cpp,decompiled+verified,unchecked index; 3/4 are the fixed weapons
+0x0001EB7C,function,MsBase_GetField34,src/game/ms_base.cpp,decompiled+verified,default 3
+0x0001EBB0,function,MsBase_GetField38,src/game/ms_base.cpp,decompiled+verified,index capped at 4; default 1
+0x0001EBE4,fragment,(part of MsBase_GetField38),,generated,lifter split point inside 0x1EBB0; only reached from the generated 0x1EBB0
+0x0001EC0C,fragment,(part of MsBase_GetField38),,generated,lifter split point inside 0x1EBB0
+0x0001EC18,function,MsBase_GetPrice,src/game/ms_base.cpp,decompiled+verified,
+0x0001EC4C,function,MsBase_GetFlag27,src/game/ms_base.cpp,decompiled+verified,low byte of field_24; needed with the unlock flag for the shop
+0x0001EC88,function,MsBase_GetField7CScaled,src/game/ms_base.cpp,decompiled+verified,field_7C*0.5+300 (fmadds); no not-found check
+0x0001ECB8,function,MsBase_GetEnglishNameKey,src/game/ms_base.cpp,decompiled+verified,hash of "$code_en_<code>"
+0x0001ED18,function,MsBase_GetEnglishName,src/game/ms_base.cpp,decompiled+verified,
+0x0001ED50,function,MsBase_GetNameKey,src/game/ms_base.cpp,decompiled+verified,hash of "$code_<code>"
+0x0001EDB0,function,MsBase_GetName,src/game/ms_base.cpp,decompiled+verified,
+0x0001EDE8,function,MsBaseTable_Load,src/game/ms_base.cpp,decompiled+verified,count and records from 0x8D595C / 0x8D596C; sets g_msBaseNum
+0x0001EE54,function,(static initialiser),,generated,VMX stores of constants into 0x14ACFF0..; not yet understood
+0x0001EF2C,function,(static initialiser entry),,generated,calls 0x1EE54(1 0xFFFF)
+0x0001EF3C,function,WpnSetTable_Construct,src/game/ms_base.cpp,decompiled+verified,sets g_wpnSetTable
+0x0001EF58,function,WpnSetTable_Construct,src/game/ms_base.cpp,decompiled+verified,second constructor (identical code)
+0x0001EF74,function,WpnSet_Find,src/game/ms_base.cpp,decompiled+verified,lets suit == g_msBaseNum through (kept)
+0x0001EFF8,function,WpnSet_GetLoadout,src/game/ms_base.cpp,decompiled+verified,fills a LoadoutDesc
+0x00050C34,function,(string hash),,generated,called with (out key address; string) by the name-key functions; FNV-1 matches the keys seen in the text tables -- unconfirmed in code
+0x000570A8,function,(text lookup),,generated,(text table; key) -> string; unconfirmed
+0x00204A94,function,Battle_UpdateClock,,named,battle steps this frame (+0x3C and +0x44) = whole units only; 0x14FB820 is the battle object
+0x00387528,function,(string -> licence category),,generated,hash through a function pointer; called with "mscode"
+0x00387608,function,(licence owned check),,generated,(licence table at *0x16C3830; category; licence); low byte used
+0x0038AE74,function,App_GetFrameTime,,named,the last frame's length in 1/60 s
+0x0038AE80,function,App_SetFrameTimeMode,,named,mode and fixed length; never called
+0x0038D7C4,function,App_BeginFrameTime,,named,frame start time to +0x94
+0x0038D9EC,function,App_EndFrameTime,src/port/frame_clock.cpp,decompiled+changed,ends a frame: length in 1/60 s at app+0x28; total at +0x34; mode +0x2C (0 measured 1 fixed)
+0x0038DF20,function,App_FrameEndTime,,named,frame end time to +0xA0
+0x0038E520,function,App_MainLoop,,named,the main loop
+0x00392D88,function,modff,,named,C library
+0x003C3B44,function,(snprintf-like),,generated,(buffer; size; format; argument); unconfirmed
+0x008D595C,import,(parameter-file record count),,generated,through an import stub; unconfirmed
+0x008D596C,import,(parameter-file record data),,generated,through an import stub; unconfirmed
+0x00D7BE28,toc,TOC,,known,r2 for the main program (from the entry descriptor at 0xD2BD78)
+0x00D8C884,global,g_msBaseNum,,known,int32; 167 until the suit table loads
+0x014A1F04,global,g_textTable,,known,the text table the name lookups use
+0x014ACC50,global,g_cpartsTable,,named,gptr to the custom parts table (cparts_base.prm)
+0x014ACF10,global,g_missionTable,,named,gptr to the mission table (find: 0x1E00C)
+0x014ACFF0,global,g_msBaseTable,,known,gptr<MsBaseTable>
+0x014AD0A0,global,g_wpnSetTable,,known,gptr<WpnSetTable>
+0x014AD410,global,g_weaponBaseTable,,named,gptr to weapon_base (200-byte records; find 0x232B8)
+0x014FB820,global,g_014FB820,,named,a word; FreeMission_SetMission sets up its extra fields only while it is 0
+0x016C3830,global,g_licenceTable,,known,the licence table the shop's DLC check uses
+0x0002A600,function,AppCameraManager_Apply,src/port/camera.cpp,wrapped,copies the active game camera to the engine camera each frame
+0x0081530C,function,Camera_SetFov,src/port/camera.cpp,wrapped,vertical angle in radians to camera+0x58
+0x00815378,function,Camera_Update,src/port/camera.cpp,wrapped,rebuilds the engine camera's matrices
+0x00846140,function,DrawView_Begin,src/port/camera.cpp,wrapped,sets up one view for drawing (3D or flat)
+0x00825300,function,Model_PickDetail,src/port/camera.cpp,wrapped,picks each model's detail level by distance; model+0x104 = 0 means always the best
+0x008151C4,function,Camera_WorldToScreen,,named,
+0x00815400,function,Camera_IsOnScreen,,named,
+0x0031B45C,function,EnvEffect_Place,src/port/camera.cpp,wrapped,gives an environment effect its matrix; the stage colour filter is one that hangs from the camera
+0x0090E864,function,EnvEffect_CameraMatrix,,named,position and direction of the active camera
+0x0040C604,function,Effect_SetNodeMatrix,,named,
+0x001AA6B4,function,Armour_Max,src/game/damage.cpp,decompiled+verified,
+0x001AA6C8,function,Armour_Now,src/game/damage.cpp,decompiled+verified,
+0x001AA6E0,function,Armour_Before,src/game/damage.cpp,decompiled+verified,
+0x001AA6F8,function,Armour_Percent,src/game/damage.cpp,decompiled+verified,
+0x001AA734,function,Armour_PercentBefore,src/game/damage.cpp,decompiled+verified,
+0x001AA428,function,Armour_NewFrame,src/game/damage.cpp,decompiled+verified,A new frame: nothing has changed yet.
+0x001AA608,function,Armour_SetMax,src/game/damage.cpp,decompiled+verified,The points left are cut down if they are more than the new maximum.
+0x001AA658,function,Armour_SetNow,src/game/damage.cpp,decompiled+verified,Never above the maximum
+0x001AA458,function,Armour_SetReaction,src/game/damage.cpp,decompiled+verified,
+0x001AA460,function,Armour_AddFlags,src/game/damage.cpp,decompiled+verified,
+0x001AA5FC,function,Armour_SetStruckBy,src/game/damage.cpp,decompiled+verified,
+0x001AA770,function,Armour_RepairLimit,src/game/damage.cpp,decompiled+verified,How far it can be repaired; in percent; by its wear.
+0x001AA7C0,function,Armour_PercentOfRepairable,src/game/damage.cpp,decompiled+verified,Percent of what it could still be repaired to (the body); or of the full points.
+0x001AA868,function,Armour_UpdateWear,src/game/damage.cpp,decompiled+verified,Works out the body's wear after its points changed; or sets it (wear >= 0); and holds the points to what that wear allows
+0x001AAA08,function,Armour_Add,src/game/damage.cpp,decompiled+verified,Gains or loses points
+0x001AB338,function,Armour_SetHitDirection,src/game/damage.cpp,decompiled+verified,Notes which way a hit was going and what side of the suit that is.
+0x001AEF68,function,Unit_Player,src/game/damage.cpp,decompiled+verified,
+0x001ABD80,function,Unit_IsInvincible,src/game/damage.cpp,decompiled+verified,
+0x001ABDE8,function,Unit_SurvivesAtOne,src/game/damage.cpp,decompiled+verified,
+0x001ABF9C,function,Unit_UsesSecondWeapon,src/game/damage.cpp,decompiled+verified,
+0x001ABDAC,function,Unit_IsImmune,src/game/damage.cpp,decompiled+verified,Immune; or just appeared.
+0x001AEFA0,function,Unit_UsesOtherStats,src/game/damage.cpp,decompiled+verified,Whether the player's other suit data is in use (bit 3 of +0x1FC).
+0x001AF3AC,function,Unit_Stats,src/game/damage.cpp,decompiled+verified,
+0x00199F60,function,Stats_Weapon,src/game/damage.cpp,decompiled+verified,One of the five weapons in a loadout: 0 main; 1 second; 2 and 3 further; 4 the shield.
+0x001AF854,function,Unit_HasShield,src/game/damage.cpp,decompiled+verified,A shield that can be used now: not with a weapon that needs both hands.
+0x001AF978,function,Unit_IsGuarding,src/game/damage.cpp,decompiled+verified,next: what the unit is about to do instead of what it does now.
+0x001AF7F0,function,Unit_ShieldCut,src/game/damage.cpp,decompiled+verified,The part of the damage the shield takes off.
+0x001B0A00,function,Unit_HasTrait,src/game/damage.cpp,decompiled+verified,A trait of the player's suit: bits at +0x1FC.
+0x001AE060,function,Unit_TakeDamage,src/game/damage.cpp,decompiled+verified,Everything that costs or gives a unit armour ends here
+0x001AF9D8,function,Unit_ShotReaction,src/game/damage.cpp,decompiled+verified,How a shot interrupts the unit; by the kind of weapon it came from.
+0x001B0A68,function,Unit_HitByShot,src/game/damage.cpp,decompiled+verified,A bullet hits.
+0x001B43D4,function,Unit_HitByMelee,src/game/damage.cpp,decompiled+verified,A melee attack lands.
+0x001AE2A0,function,Unit_PushedByShot,src/game/damage.cpp,decompiled+verified,A shot of another player's; in a network game: only what it does to the suit's movement
+0x001AE1AC,function,Unit_Repaired,src/game/damage.cpp,decompiled+verified,
+0x001AE218,function,Unit_HitByOther,src/game/damage.cpp,decompiled+verified,Something that touches the suit without hurting it.
+0x00198F50,function,DamageQueue_Get,src/game/damage.cpp,decompiled+verified,The event in one of the 32 places; or none.
+0x001997F8,function,DamageEvent_AttackerTeam,src/game/damage.cpp,decompiled+verified,The team of whoever caused it; -1 if that isn't known.
+0x001998E0,function,DamageEvent_IsFor,src/game/damage.cpp,decompiled+verified,Whether it is meant for this unit.
+0x001990D0,function,DamageEvent_Copy,src/game/damage.cpp,decompiled+verified,All of an event but its vtable and the unused gaps.
+0x001B4E3C,function,Unit_TakeHits,src/game/damage.cpp,decompiled+verified,A unit takes everything meant for it; once a frame: first what its own team caused; then the rest
+0x00815B18,function,GiClump_Open,src/game/gi_clump.cpp,decompiled+verified,Opens a model's block of placing data and notes where its four runs are; each Open needs a Close.
+0x00815AE4,function,GiClump_Close,src/game/gi_clump.cpp,decompiled+verified,Closes it.
+0x00815B80,function,GiClump_GetLocal,src/game/gi_clump.cpp,decompiled+verified,A part's place in relation to its parent.
+0x00815C78,function,GiClump_GetWorld,src/game/gi_clump.cpp,decompiled+verified,A part's place in the world.
+0x00815D70,function,GiClump_FindPart,src/game/gi_clump.cpp,decompiled+verified,The number of the part with an id; or -1.
+0x0080F524,function,GiClump_BlendWith,src/game/gi_clump.cpp,decompiled+verified,Moves a model part of the way towards another's pose; only with the same parts.
+0x0002E66C,function,Stage_SetLimits,src/port/draw_distance.cpp,wrapped,the stage's near and far limits to its cameras
+0x0002C6DC,function,Stage_SetLook,src/port/draw_distance.cpp,wrapped,"the stage's light, haze and fade to what the shaders get"
+0x0081A31C,function,Look_Get,,named,the record that decides a stage's look (include/u0081/render/look.h); 0 normal or 1 the other lighting
+0x00833250,function,View_Message,,named,one step of drawing a view: begin; shadow map; solid things; effects; after-effects
+0x008429B0,function,View_AfterEffects,,named,smear; blur or colour only; glow
+0x00846AC8,function,Post_Smear,,named,some of the last frame over this one
+0x00846CC8,function,Post_Grade,,named,the stage's tint alone (gi_grade)
+0x00847888,function,Post_Focus,,named,the lens: works out what is sharp; makes two blurred copies; gi_dof
+0x00847F28,function,Post_Glow,,named,what is too bright: picked out; blurred; kept from frame to frame; added
+0x00841640,function,View_SetSurroundings,,named,light maps; haze; fade into the sky; shadow colour to every shader
+0x0084CE44,function,ShadowMap_Begin,,named,target; depth offset; the sun's matrix
+0x0084DD40,function,Sky_Model,,named,the Preetham daylight model: its coefficients from the thickness of the air and the sun's place
+0x0084EA0C,function,Sky_Paint,,named,colours the points of the sky dome with it
+0x0084C444,function,Sun_Place,,named,the sun's picture: colour; size; where it is on the screen
+0x0084FFA0,function,WaterLight_Set,,named,the moving light through water
+0x00839D18,function,Shader_SetView,,named,a view's numbers to one vertex program
+0x008538AC,function,Shader_SetMaterial,,named,a material's numbers; how far off painted metal still reflects
+0x008D67DC,function,Character_Move,src/port/map_edge.cpp,wrapped,one step of a character: handle; step; the collision groups that stop it (a bit each)
+0x0020C41C,function,MapArea_MakeWalls,,named,the four walls round the mission's area; collision group 10; and the radar's red frame
+0x001422AC,function,Unit_MoveStep,,named,a suit's step through the world; its handle at +0xA32C. The player's is unit 0x01000028 (kind 0 at +0x400); the suit seen (0x01000000; kind 4) is put where that one is
+0x008D653C,function,Character_GetPosition,,named,
+0x008D67CC,function,Character_SetPosition,,named,
+0x00843D64,function,DrawView_Clear,,named,empties a view's lists
+0x00843EB4,function,DrawView_NewItem,,named,the next free GiDrawItem
+0x00844C98,function,DrawView_AddSolid,,named,
+0x00843924,function,DrawView_AddSeeThrough,,named,
+0x00844EB4,function,DrawView_SortSeeThrough,,named,into 256 steps of distance; farthest first
+0x00845058,function,DrawView_SortSolid,,named,the same; nearest first
+0x00845280,function,DrawView_Gather,,named,"an item for each piece of each model that the camera, the sun's map or the surroundings can see"
+0x0084B99C,function,DrawView_Item,,named,"everything for one piece: programs, numbers, matrix, draw"
+0x0084BB98,function,DrawView_Batch,,named,the same for a piece and its copies
+0x0084B164,function,DrawView_Lamps,,named,draws what a lamp reaches once more on top
+0x0084C0A0,function,DrawView_Solid,src/port/scene_list.cpp,decompiled+verified,"solid, then those with holes"
+0x0084BE3C,function,DrawView_SeeThrough,src/port/scene_list.cpp,wrapped,
+0x0084CC74,function,DrawView_Shadows,src/port/scene_list.cpp,wrapped,into the sun's map
+0x008496C8,function,Piece_Draw,src/port/scene_list.cpp,wrapped,writes the draw of one GiPiece
+0x0083AA6C,function,Piece_SetCorners,,named,where a piece's corners are and what they are made of
+0x0088F294,function,Gcm_DrawIndexed,,named,the graphics commands of an indexed draw

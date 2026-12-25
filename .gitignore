@@ -1,0 +1,51 @@
+# Nothing from the game: programs, disc and update data, licences, saves, textures
+*.elf
+*.ELF
+*.BIN
+*.bin
+*.self
+*.sprx
+*.pkg
+*.rap
+*.rif
+*.rifkey
+*.edat
+*.sdat
+*.arb
+*.bpk
+*.iso
+*.dds
+*.tsb
+*.cap
+PARAM.*
+*.PNG
+PS3_GAME/
+hdd0*/
+gamedata*/
+saves/
+licences/
+recompdata/
+hdtex/
+# Made from the game's program by setup.py
+/recomp/update102/
+/recomp/project/out*/
+/recomp/project/recompiled*/
+/recomp/project/spu*/
+# Fetched by setup.py, and build results
+/recomp/ps3recomp-ce/
+/recomp/ffmpeg/
+/recomp/SDL3-*/
+/build/
+/publish/out/
+/publish/.work/
+/external/
+/ghidra/
+*.exe
+*.dll
+*.log
+*_log.txt
+__pycache__/
+/publish/collect_report.txt
+# English text in the game's own file format: for releases, not for the repository
+/translation/
+/publish/upload_list.txt

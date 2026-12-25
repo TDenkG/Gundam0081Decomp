@@ -1,0 +1,55 @@
+# Gundam 0081 Decomp
+
+A native Windows port of *Kidou Senshi Gundam Senki Record U.C. 0081* (*Mobile Suit Gundam: Battlefield Record U.C. 0081*, PS3), built on a decompilation of the game into readable C++.
+
+> **In development. There is no download yet.** Progress is posted here.
+
+The aim is a proper, modern PC version: a renderer of its own, high frame rates, ultrawide, English text, and code that people can read and mod.
+
+## Progress
+
+*Last updated: 25 December 2026*
+
+| Part | Status |
+|---|---|
+| Game runs natively on Windows, no emulator | Working |
+| Update 1.02 | Working |
+| 60, 120, 144 and 165 FPS | Working, being polished |
+| Resolutions up to 4K, anti-aliasing | Working |
+| Ultrawide battles, wider field of view | Working |
+| Longer draw and model detail distances | Working |
+| Suit shadows and contact shadows | Working |
+| English menus and dialogue | Working |
+| Decompilation | About 39% of functions replaced so far |
+| New PC renderer | In progress |
+| Mod support | Planned |
+
+### The decompilation
+
+About 14,700 of the game's roughly 37,750 functions now run as decompiled code. 160 of those are written by hand, covering suit, weapon and custom part data, shop and unlock checks, free mission setup and the damage rules. The rest are converted by machine and tested against the original. They are mostly the smaller functions, so the share of the whole code is lower than 39%.
+
+### The renderer
+
+The new renderer draws from the game's own scene instead of translating PS3 graphics commands.
+
+- [x] Work out what a scene is made of
+- [x] Build the scene list on the PC side
+- [ ] Shadow maps (made, being tested)
+- [ ] Solid scene
+- [ ] Mobile suits
+- [ ] Smoke, beams and effects
+- [ ] Display and menus
+
+## Will I need the game?
+
+Yes. No game files are or will be included. You'll need your own copy of the Japanese disc (BLJS10050) and its 1.02 update.
+
+## When is it out?
+
+There's no date. It will be released here and on [RecompLauncher](https://recomplauncher.com) when it's ready. To hear about it, press **Watch**, then **Custom**, then **Releases** at the top of this page.
+
+## Credits
+
+Built with [ps3recomp-ce](https://github.com/dysasm/ps3recomp-ce), [SDL3](https://github.com/libsdl-org/SDL), [FFmpeg](https://ffmpeg.org) and [Ghidra](https://ghidra-sre.org).
+
+This is an unofficial fan project. It isn't affiliated with or endorsed by Bandai Namco, Sotsu, Sunrise or Sony. The game and its names belong to their owners.

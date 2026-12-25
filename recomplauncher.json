@@ -1,0 +1,566 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "TDenkG/Gundam0081Decomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of Kidou Senshi Gundam Senki Record U.C. 0081 (Japan, BLJS10050): the decrypted disc folder with PS3_GAME in it",
+      "help": "Dumped from your own disc. The game reads it while you play, so keep it where it is.",
+      "role": "game",
+      "formats": [
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "file": "PS3_GAME/USRDIR/game.arb",
+        "ids": [
+          "BLJS10050"
+        ]
+      }
+    },
+    {
+      "id": "update",
+      "label": "The game's 1.02 update: its installed BLJS10050 folder, with EBOOT.elf in USRDIR",
+      "help": "The folder dev_hdd0/game/BLJS10050. Decrypt your own USRDIR/EBOOT.BIN first, so that EBOOT.elf is beside it.",
+      "role": "update",
+      "formats": [
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "file": "USRDIR/EBOOT.elf"
+      }
+    }
+  ],
+  "prepare": {
+    "program": [
+      "GundamSenki0081.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}",
+      "--update={input:update}",
+      "--data={data}"
+    ],
+    "label": "The 1.02 program and update data from your copy",
+    "done": [
+      "{data}/update/EBOOT.elf",
+      "{data}/update/ready.txt"
+    ]
+  },
+  "start": {
+    "program": [
+      "GundamSenki0081.exe"
+    ],
+    "args": [
+      "{data}/update/EBOOT.elf"
+    ],
+    "env": {
+      "PS3_VFS_ROOT": "{input:game}",
+      "PS3_HDD0_ROOT": "{data}/hdd0",
+      "PS3_SAVEDATA_ROOT": "{data}/saves",
+      "PS3RECOMP_DXBC_CACHE": "{data}/cache/shaders",
+      "U0081_HDTEX_DIR": "{data}/hdtex",
+      "U0081_LOG": "{data}/logs/game.log",
+      "U0081_LAUNCHER": "0",
+      "DECOMP_VERIFY": "0",
+      "PAD_ALWAYS_CHANGE": "1",
+      "PAD_ASSIGN_AT_INIT": "1",
+      "PS3_VERBOSE": "0",
+      "D3D12_VSYNC": "0",
+      "RSX_VSYNC": "0",
+      "RSX_PRESENT_PACE": "1",
+      "PS3RECOMP_GCM_FLIP_PACING": "adaptive",
+      "GCM_VBLANK_COUNTED": "1",
+      "RSX_PRESENT_MIN_MS": "14",
+      "GCM_SUBCH1_2D": "1",
+      "AUDIO_LAG_BLOCKS": "2",
+      "SPU_GROUP_HIGH_PRIORITY": "bnusCore",
+      "PPU_QOS_INTERACTIVE": "CnuSound2Thread,bnusCore",
+      "SPU_CRI_IMAGE": "999",
+      "SPURS_QUEUE_LIBSRE": "1",
+      "SPURS_QUEUE_POP_R6": "1"
+    }
+  },
+  "saves": [
+    "{data}/saves"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ],
+    "cache": [
+      {
+        "path": "{data}/cache"
+      }
+    ]
+  },
+  "config": [
+    {
+      "id": "window",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{install}/launcher_settings.ini"
+        }
+      ],
+      "new": {
+        "launcher/resolution": "1",
+        "launcher/display": "borderless",
+        "launcher/window": "1280x720",
+        "launcher/fps": "60",
+        "launcher/textures": "0",
+        "launcher/graphics": "low"
+      }
+    },
+    {
+      "id": "game",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{install}/decomp_settings.ini"
+        }
+      ],
+      "new": {
+        "fov_percent": "100",
+        "ultrawide": "0",
+        "filter": "1",
+        "detail": "1",
+        "distance": "1",
+        "look": "0",
+        "suit_shadows": "0",
+        "msaa": "0",
+        "renderer": "1"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "display",
+      "label": "Display",
+      "help": "Alt+Enter switches between the two while playing.",
+      "in": "window",
+      "group": "Window",
+      "choices": [
+        {
+          "label": "Borderless fullscreen",
+          "set": {
+            "launcher/display": "borderless"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "launcher/display": "windowed"
+          }
+        }
+      ],
+      "defaults": {
+        "launcher/display": "borderless"
+      }
+    },
+    {
+      "id": "window_size",
+      "label": "Window size",
+      "help": "The size of the game's window when Display is Windowed.",
+      "in": "window",
+      "group": "Window",
+      "choices": [
+        {
+          "label": "1280 x 720",
+          "set": {
+            "launcher/window": "1280x720"
+          }
+        },
+        {
+          "label": "1600 x 900",
+          "set": {
+            "launcher/window": "1600x900"
+          }
+        },
+        {
+          "label": "1920 x 1080",
+          "set": {
+            "launcher/window": "1920x1080"
+          }
+        },
+        {
+          "label": "2560 x 1440",
+          "set": {
+            "launcher/window": "2560x1440"
+          }
+        }
+      ],
+      "defaults": {
+        "launcher/window": "1280x720"
+      },
+      "when": {
+        "launcher/display": "windowed"
+      }
+    },
+    {
+      "id": "fps",
+      "label": "Frame rate",
+      "help": "30 is the original. Above 60, the pictures in between are made by the port.",
+      "in": "window",
+      "group": "Window",
+      "choices": [
+        {
+          "label": "30 FPS",
+          "set": {
+            "launcher/fps": "30"
+          }
+        },
+        {
+          "label": "60 FPS",
+          "set": {
+            "launcher/fps": "60"
+          }
+        },
+        {
+          "label": "120 FPS",
+          "set": {
+            "launcher/fps": "120"
+          }
+        },
+        {
+          "label": "144 FPS",
+          "set": {
+            "launcher/fps": "144"
+          }
+        },
+        {
+          "label": "165 FPS",
+          "set": {
+            "launcher/fps": "165"
+          }
+        }
+      ],
+      "defaults": {
+        "launcher/fps": "30"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "What the game draws at. 720p is the console's own.",
+      "in": "window",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "720p",
+          "set": {
+            "launcher/resolution": "1"
+          }
+        },
+        {
+          "label": "1080p",
+          "set": {
+            "launcher/resolution": "1.5"
+          }
+        },
+        {
+          "label": "1440p",
+          "set": {
+            "launcher/resolution": "2"
+          }
+        },
+        {
+          "label": "4K",
+          "set": {
+            "launcher/resolution": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "launcher/resolution": "1"
+      }
+    },
+    {
+      "id": "graphics",
+      "label": "Graphics",
+      "help": "High has sharper shadows and texture filtering. Original is lighter on weak graphics cards.",
+      "in": "window",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "launcher/graphics": "low"
+          }
+        },
+        {
+          "label": "High",
+          "set": {
+            "launcher/graphics": "high"
+          }
+        }
+      ],
+      "defaults": {
+        "launcher/graphics": "low"
+      }
+    },
+    {
+      "id": "msaa",
+      "label": "Anti-aliasing",
+      "help": "Smooths the edges of suits and buildings.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "msaa": "0"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "msaa": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "msaa": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "msaa": "8"
+          }
+        }
+      ],
+      "defaults": {
+        "msaa": "0"
+      }
+    },
+    {
+      "id": "ultrawide",
+      "label": "Ultrawide",
+      "help": "Battles fill screens wider than 16:9.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ultrawide": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ultrawide": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "ultrawide": "0"
+      }
+    },
+    {
+      "id": "suit_shadows",
+      "label": "Suit shadows",
+      "help": "Suits cast shadows on themselves, and sharper ones on the ground.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "suit_shadows": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "suit_shadows": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "suit_shadows": "0"
+      }
+    },
+    {
+      "id": "contact_shadows",
+      "label": "Contact shadows",
+      "help": "Soft shadows where things meet the ground.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "look": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "look": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "look": "0"
+      }
+    },
+    {
+      "id": "detail",
+      "label": "Model detail distance",
+      "help": "How far away models keep their full detail.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "detail": "1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "detail": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "detail": "4"
+          }
+        },
+        {
+          "label": "Unlimited",
+          "set": {
+            "detail": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "detail": "1"
+      }
+    },
+    {
+      "id": "distance",
+      "label": "Draw distance",
+      "help": "How far the scenery is drawn.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "distance": "1"
+          }
+        },
+        {
+          "label": "1.5x",
+          "set": {
+            "distance": "15"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "distance": "2"
+          }
+        },
+        {
+          "label": "Unlimited",
+          "set": {
+            "distance": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "distance": "1"
+      }
+    },
+    {
+      "id": "fov",
+      "label": "Field of view",
+      "help": "How much the battle camera sees, in percent of the original.",
+      "in": "game",
+      "group": "Picture",
+      "slider": {
+        "key": "fov_percent",
+        "min": 100,
+        "max": 160,
+        "step": 1,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "fov_percent": "100"
+      }
+    },
+    {
+      "id": "filter",
+      "label": "Stage colour filter",
+      "help": "The stage's haze and dust tint.",
+      "in": "game",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "filter": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "filter": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "filter": "1"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Open Saves",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Open Logs",
+      "open": "logs"
+    },
+    {
+      "id": "cache",
+      "label": "Clear Shader Cache",
+      "help": "Only helps if graphics look wrong after an update. The game makes it again.",
+      "clear": "cache/shaders"
+    }
+  ],
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "d3d12": "12"
+      }
+    },
+    "minimum": {
+      "cpu_features": [
+        "avx2"
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# The side-processor programs that go through tools/spu_fast.py: the ones that cost most in battle (tools/spu_hot.txt),
+# each compared with the original by verify/spu_fast_test.sh.
+spu_0009_at_00ADD980
+spu_0013_at_00B1CB80
+spu_0026_at_00B97380
+spu_0023_at_00B88380
+spu_0021_at_00B7A380
+spu_0016_at_00B6B000
+spu_0014_at_00B3F180
+spu_0025_at_00B93D00
+spu_0022_at_00B7DB00
+spu_0011_at_00AF7D80
+spu_0024_at_00B90700
+spu_0033_at_00C09300
+spu_0036_at_00C47B80
+spu_0032_at_00BFBD00
+spu_0034_at_00C21380
