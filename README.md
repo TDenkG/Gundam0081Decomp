@@ -6,6 +6,10 @@ A native Windows port of *Kidou Senshi Gundam Senki Record U.C. 0081* (*Mobile S
 
 The aim is a proper, modern PC version: a renderer of its own, improved performance, ultrawide availability, English text and subtitle translation, and readable code.
 
+[![Watch the gameplay video](https://img.youtube.com/vi/Va6aGxhO6sw/hqdefault.jpg)](https://www.youtube.com/watch?v=Va6aGxhO6sw)
+
+*Click the picture to watch on YouTube. Work in progress.*
+
 ## Progress
 
 *Last updated: 25 December 2026*
