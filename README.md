@@ -12,7 +12,7 @@ The aim is a proper, modern PC version: a renderer of its own, improved performa
 
 ## Progress
 
-*Last updated: 25 December 2026*
+*Last updated: 26 December 2026*
 
 | Part | Status |
 |---|---|
@@ -24,13 +24,14 @@ The aim is a proper, modern PC version: a renderer of its own, improved performa
 | Longer draw and model detail distances | Working |
 | Suit shadows and contact shadows | Working |
 | English menus and dialogue | Working |
-| Decompilation | About 39% of functions replaced so far |
-| New PC renderer | In progress |
+| Decompilation | About 39% of functions replaced |
+| New PC renderer | Working, being polished |
 | Mod support | Planned |
+| Online play with Steam friends, and LAN | In testing |
 
 ### The decompilation
 
-About 14,700 of the game's roughly 37,750 functions now run as decompiled code. 160 of those are written by hand, covering suit, weapon and custom part data, shop and unlock checks, free mission setup and the damage rules. The rest are converted by machine and tested against the original. They are mostly the smaller functions, so the share of the whole code is lower than 39%.
+About 14,728 of the game's roughly 37,751 functions now run as decompiled code. 160 of those are written by hand, covering suit, weapon and custom part data, shop and unlock checks, free mission setup and the damage rules. The rest are converted by machine and tested against the original. They are mostly the smaller functions, so the share of the whole code is lower than 39%.
 
 ### The renderer
 
@@ -38,11 +39,11 @@ The new renderer draws from the game's own scene instead of translating PS3 grap
 
 - [x] Work out what a scene is made of
 - [x] Build the scene list on the PC side
-- [ ] Shadow maps (made, being tested)
-- [ ] Solid scene
-- [ ] Mobile suits
-- [ ] Smoke, beams and effects
-- [ ] Display and menus
+- [x] Shadow maps (made, being tested)
+- [x] Solid scene
+- [x] Mobile suits
+- [x] Smoke, beams and effects
+- [x] Display and menus
 
 ## Will I need the game?
 
@@ -50,7 +51,7 @@ Yes. No game files are or will be included. You'll need your own copy of the Jap
 
 ## When is it out?
 
-There's no date. It will be released here, [RecompLauncher](https://recomplauncher.com), and [QuiverLauncher](https://quiverlauncher.com) when it's ready. To hear about it, press **Watch**, then **Custom**, then **Releases** at the top of this page.
+There's no date, but likely soon. It will be released here, [RecompLauncher](https://recomplauncher.com), and [QuiverLauncher](https://quiverlauncher.com) when it's ready. To hear about it, press **Watch**, then **Custom**, then **Releases** at the top of this page.
 
 ## Credits
 
