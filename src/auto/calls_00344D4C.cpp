@@ -2418,7 +2418,7 @@ int32_t Auto_003629BC(int32_t param_1, uint32_t param_2)
 }
 }
 
-int32_t Auto_00362A08(int32_t param_1)
+uint32_t Auto_00362A08(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -2477,7 +2477,7 @@ void Auto_00362AF4(uint64_t param_1, uint64_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_00362B2C(int32_t param_1)
+int32_t Auto_00362B2C(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -3216,7 +3216,7 @@ uint32_t Auto_00368F94(int32_t param_1)
 }
 }
 
-int32_t Auto_00368F9C(int32_t param_1, uint32_t param_2)
+uint32_t Auto_00368F9C(int32_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -3572,7 +3572,7 @@ void Auto_0036A088(int64_t param_1, int16_t param_2, uint32_t param_3, uint32_t 
 }
 }
 
-int32_t Auto_0036A634(int32_t param_1, int32_t param_2)
+uint32_t Auto_0036A634(int32_t param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xA0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -3815,7 +3815,7 @@ uint32_t Auto_0036B414(uint64_t param_1, uint32_t param_2, uint64_t param_3)
 }
 }
 
-uint32_t Auto_0036B8FC(int32_t param_1)
+int32_t Auto_0036B8FC(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -3965,7 +3965,7 @@ uint8_t Auto_0036C02C(int32_t param_1)
 }
 }
 
-uint32_t Auto_0036C05C(int32_t param_1)
+int32_t Auto_0036C05C(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4262,7 +4262,7 @@ int32_t Auto_003706A8(int32_t param_1, int32_t param_2)
 }
 }
 
-int32_t Auto_003706F8(int32_t param_1)
+uint32_t Auto_003706F8(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4330,7 +4330,7 @@ uint32_t Auto_003707FC(int32_t param_1)
 }
 }
 
-int32_t Auto_00370854(int32_t param_1)
+uint32_t Auto_00370854(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4347,7 +4347,7 @@ int32_t Auto_00370854(int32_t param_1)
 }
 }
 
-int32_t Auto_003708A8(int32_t param_1)
+uint32_t Auto_003708A8(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4554,7 +4554,7 @@ uint32_t Auto_00372AA4(int32_t param_1)
 }
 }
 
-int32_t Auto_00372B6C(int32_t param_1, uint32_t param_2)
+uint32_t Auto_00372B6C(int32_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4584,7 +4584,7 @@ int32_t Auto_00372B6C(int32_t param_1, uint32_t param_2)
 }
 }
 
-int32_t Auto_00372BFC(int32_t param_1, uint16_t param_2)
+uint32_t Auto_00372BFC(int32_t param_1, uint16_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4675,7 +4675,7 @@ void Auto_00373120(uint32_t param_1, uint32_t param_2, uint32_t param_3)
 }
 }
 
-int32_t Auto_00373178(int32_t param_1)
+uint32_t Auto_00373178(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xA0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4751,7 +4751,7 @@ void Auto_003733CC(int32_t param_1)
 }
 }
 
-uint32_t Auto_00373BDC(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5)
+int32_t Auto_00373BDC(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4766,7 +4766,7 @@ uint32_t Auto_00373BDC(int32_t param_1, uint32_t param_2, uint32_t param_3, uint
 }
 }
 
-uint32_t Auto_00373C2C(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5)
+int32_t Auto_00373C2C(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -4782,7 +4782,7 @@ uint32_t Auto_00373C2C(int32_t param_1, uint32_t param_2, uint32_t param_3, uint
 }
 
 
-uint32_t Auto_00373E88(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5, uint32_t param_6)
+int32_t Auto_00373E88(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5, uint32_t param_6)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xB0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -5336,7 +5336,7 @@ uint32_t Auto_0037A944(int32_t param_1, uint32_t param_2, uint32_t param_3, uint
 }
 }
 
-uint32_t Auto_0037AAA0(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5)
+int32_t Auto_0037AAA0(int32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xB0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -6335,7 +6335,7 @@ void Auto_00380C1C(int32_t param_1, uint32_t param_2, uint32_t param_3)
 }
 }
 
-int32_t Auto_00380D10()
+uint32_t Auto_00380D10()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -6352,7 +6352,7 @@ int32_t Auto_00380D10()
 }
 }
 
-int32_t Auto_00380D44()
+uint32_t Auto_00380D44()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -6444,7 +6444,7 @@ int32_t Auto_00380E5C(int32_t param_1, int32_t param_2)
 }
 }
 
-int32_t Auto_00380FBC(int32_t param_1, uint32_t param_2)
+uint32_t Auto_00380FBC(int32_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -7204,7 +7204,7 @@ void Auto_00387FAC()
 }
 }
 
-uint32_t Auto_0038A414(uint64_t param_1)
+int32_t Auto_0038A414(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -8573,7 +8573,7 @@ void Auto_00399B40(uint64_t param_1)
 }
 }
 
-uint32_t Auto_00399BFC(uint64_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5, uint32_t param_6)
+int32_t Auto_00399BFC(uint64_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5, uint32_t param_6)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xB0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -8585,7 +8585,7 @@ uint32_t Auto_00399BFC(uint64_t param_1, uint32_t param_2, uint32_t param_3, uin
 }
 }
 
-uint32_t Auto_00399C90(uint64_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5, uint32_t param_6)
+int32_t Auto_00399C90(uint64_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4, uint32_t param_5, uint32_t param_6)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xB0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -8597,7 +8597,7 @@ uint32_t Auto_00399C90(uint64_t param_1, uint32_t param_2, uint32_t param_3, uin
 }
 }
 
-uint32_t Auto_00399D24(uint64_t param_1)
+int32_t Auto_00399D24(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -8608,7 +8608,7 @@ uint32_t Auto_00399D24(uint64_t param_1)
 }
 }
 
-uint32_t Auto_00399D54()
+int32_t Auto_00399D54()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -8749,7 +8749,7 @@ void Auto_00399F6C(uint64_t param_1, uint64_t param_2)
 }
 }
 
-uint32_t Auto_00399FA0()
+int32_t Auto_00399FA0()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -9262,7 +9262,7 @@ void Auto_0039B38C(int32_t param_1)
 }
 }
 
-uint32_t Auto_0039B3B8(int32_t param_1)
+int32_t Auto_0039B3B8(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -9830,7 +9830,7 @@ void Auto_003A2558()
 }
 }
 
-uint32_t Auto_003A2568()
+int32_t Auto_003A2568()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -9845,7 +9845,7 @@ uint32_t Auto_003A2568()
 }
 }
 
-uint32_t Auto_003A25B0(uint64_t param_1, uint64_t param_2, uint64_t param_3, uint64_t param_4, uint64_t param_5, uint64_t param_6)
+int32_t Auto_003A25B0(uint64_t param_1, uint64_t param_2, uint64_t param_3, uint64_t param_4, uint64_t param_5, uint64_t param_6)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xA0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -9856,7 +9856,7 @@ uint32_t Auto_003A25B0(uint64_t param_1, uint64_t param_2, uint64_t param_3, uin
 }
 }
 
-uint32_t Auto_003A2624(uint64_t param_1)
+int32_t Auto_003A2624(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -9953,7 +9953,7 @@ int32_t Auto_003A27B4(uint32_t param_1, uint32_t param_2, uint32_t param_3, uint
 }
 }
 
-uint32_t Auto_003A2818(uint32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4)
+int32_t Auto_003A2818(uint32_t param_1, uint32_t param_2, uint32_t param_3, uint32_t param_4)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10033,7 +10033,7 @@ uint64_t Auto_003A29A0()
 }
 }
 
-uint32_t Auto_003A29D0(uint64_t param_1)
+int32_t Auto_003A29D0(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10374,7 +10374,7 @@ int32_t Auto_003A328C(uint32_t param_1, uint32_t param_2, uint32_t param_3, uint
 }
 }
 
-uint32_t Auto_003A33B8(uint32_t param_1, uint32_t param_2, uint32_t param_3, uint64_t param_4, uint64_t param_5, uint64_t param_6)
+int32_t Auto_003A33B8(uint32_t param_1, uint32_t param_2, uint32_t param_3, uint64_t param_4, uint64_t param_5, uint64_t param_6)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10389,7 +10389,7 @@ uint32_t Auto_003A33B8(uint32_t param_1, uint32_t param_2, uint32_t param_3, uin
 }
 }
 
-uint32_t Auto_003A3AD8(double param_1, int32_t param_2)
+int32_t Auto_003A3AD8(double param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -10405,7 +10405,7 @@ uint32_t Auto_003A3AD8(double param_1, int32_t param_2)
 }
 }
 
-uint32_t Auto_003A3B00(double param_1, int32_t param_2, uint32_t param_3)
+int32_t Auto_003A3B00(double param_1, int32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10425,7 +10425,7 @@ uint32_t Auto_003A3B00(double param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003A3B64(double param_1, int32_t param_2, uint32_t param_3)
+int32_t Auto_003A3B64(double param_1, int32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10445,7 +10445,7 @@ uint32_t Auto_003A3B64(double param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003A3BC8(double param_1, int32_t param_2, uint32_t param_3)
+int32_t Auto_003A3BC8(double param_1, int32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10465,7 +10465,7 @@ uint32_t Auto_003A3BC8(double param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003A3C2C(double param_1, int32_t param_2, uint32_t param_3)
+int32_t Auto_003A3C2C(double param_1, int32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10485,7 +10485,7 @@ uint32_t Auto_003A3C2C(double param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003A3C90(double param_1, int32_t param_2, uint32_t param_3)
+int32_t Auto_003A3C90(double param_1, int32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10505,7 +10505,7 @@ uint32_t Auto_003A3C90(double param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003A3CF4(double param_1, int32_t param_2, uint32_t param_3)
+int32_t Auto_003A3CF4(double param_1, int32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10525,7 +10525,7 @@ uint32_t Auto_003A3CF4(double param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003A3D58(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A3D58(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10568,7 +10568,7 @@ uint32_t Auto_003A3D58(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A3DF4(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A3DF4(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10611,7 +10611,7 @@ uint32_t Auto_003A3DF4(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A3E90(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A3E90(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10654,7 +10654,7 @@ uint32_t Auto_003A3E90(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A3F2C(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A3F2C(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10697,7 +10697,7 @@ uint32_t Auto_003A3F2C(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A3FC8(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A3FC8(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10742,7 +10742,7 @@ uint32_t Auto_003A3FC8(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A406C(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A406C(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10785,7 +10785,7 @@ uint32_t Auto_003A406C(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A410C(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A410C(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10828,7 +10828,7 @@ uint32_t Auto_003A410C(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A4404(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A4404(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10871,7 +10871,7 @@ uint32_t Auto_003A4404(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A453C(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A453C(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10914,7 +10914,7 @@ uint32_t Auto_003A453C(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A45D8(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A45D8(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -10957,7 +10957,7 @@ uint32_t Auto_003A45D8(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A4674(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A4674(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11002,7 +11002,7 @@ uint32_t Auto_003A4674(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A4718(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A4718(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11045,7 +11045,7 @@ uint32_t Auto_003A4718(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A47B8(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A47B8(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11088,7 +11088,7 @@ uint32_t Auto_003A47B8(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A4858(double param_1, int32_t param_2)
+int32_t Auto_003A4858(double param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11103,7 +11103,7 @@ uint32_t Auto_003A4858(double param_1, int32_t param_2)
 }
 }
 
-uint32_t Auto_003A48D4(double param_1, int32_t param_2)
+int32_t Auto_003A48D4(double param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11118,7 +11118,7 @@ uint32_t Auto_003A48D4(double param_1, int32_t param_2)
 }
 }
 
-uint32_t Auto_003A4950(double param_1, int32_t param_2)
+int32_t Auto_003A4950(double param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11138,7 +11138,7 @@ uint32_t Auto_003A4950(double param_1, int32_t param_2)
 }
 }
 
-uint32_t Auto_003A49AC(double param_1, int32_t param_2)
+int32_t Auto_003A49AC(double param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11158,7 +11158,7 @@ uint32_t Auto_003A49AC(double param_1, int32_t param_2)
 }
 }
 
-uint32_t Auto_003A6440(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A6440(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -11189,7 +11189,7 @@ uint32_t Auto_003A6440(int32_t param_1, uint32_t param_2, int32_t param_3)
 }
 }
 
-uint32_t Auto_003A65C4(int32_t param_1, uint32_t param_2, int32_t param_3)
+int32_t Auto_003A65C4(int32_t param_1, uint32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -11357,7 +11357,7 @@ void Auto_003A68B4(uint32_t param_1)
 }
 }
 
-uint32_t Auto_003A69A8(int32_t param_1, uint32_t param_2, uint32_t param_3)
+int32_t Auto_003A69A8(int32_t param_1, uint32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11700,7 +11700,7 @@ int32_t Auto_003A8ABC(uint64_t param_1, uint64_t param_2)
 }
 }
 
-uint32_t Auto_003A8AF4(uint64_t param_1, uint64_t param_2)
+int32_t Auto_003A8AF4(uint64_t param_1, uint64_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11733,7 +11733,7 @@ int32_t Auto_003A8B64(uint64_t param_1, uint64_t param_2)
 }
 }
 
-uint32_t Auto_003A8B9C(uint64_t param_1, uint64_t param_2)
+int32_t Auto_003A8B9C(uint64_t param_1, uint64_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -11940,7 +11940,7 @@ uint32_t Auto_003A8F74(uint64_t param_1)
 }
 }
 
-uint32_t Auto_003A904C(uint64_t param_1, uint64_t param_2, uint64_t param_3, uint64_t param_4, uint64_t param_5, uint64_t param_6, uint64_t param_7)
+int32_t Auto_003A904C(uint64_t param_1, uint64_t param_2, uint64_t param_3, uint64_t param_4, uint64_t param_5, uint64_t param_6, uint64_t param_7)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12061,7 +12061,7 @@ int32_t Auto_003A9270(uint64_t param_1)
 }
 }
 
-uint32_t Auto_003A92A4(uint64_t param_1)
+int32_t Auto_003A92A4(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12095,7 +12095,7 @@ uint64_t Auto_003A937C()
 }
 }
 
-uint32_t Auto_003A93E4(uint64_t param_1)
+int32_t Auto_003A93E4(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12250,7 +12250,7 @@ void Auto_003A9B08(uint64_t param_1, uint64_t param_2, uint64_t param_3, uint64_
 }
 }
 
-uint32_t Auto_003A9B20(uint64_t param_1)
+int32_t Auto_003A9B20(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12359,7 +12359,7 @@ int32_t Auto_003A9E78()
 }
 }
 
-uint32_t Auto_003A9EA8()
+int32_t Auto_003A9EA8()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12370,7 +12370,7 @@ uint32_t Auto_003A9EA8()
 }
 }
 
-uint32_t Auto_003A9ED8(uint64_t param_1)
+int32_t Auto_003A9ED8(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12391,7 +12391,7 @@ void Auto_003A9F0C()
 }
 }
 
-uint32_t Auto_003A9F38()
+int32_t Auto_003A9F38()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12434,7 +12434,7 @@ void Auto_003AA370(uint64_t param_1)
 }
 }
 
-uint32_t Auto_003AA378(uint64_t param_1, uint64_t param_2)
+int32_t Auto_003AA378(uint64_t param_1, uint64_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12467,7 +12467,7 @@ int32_t Auto_003AA41C(uint64_t param_1, uint64_t param_2)
 }
 }
 
-uint32_t Auto_003AA458(uint64_t param_1, uint64_t param_2)
+int32_t Auto_003AA458(uint64_t param_1, uint64_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12500,7 +12500,7 @@ int32_t Auto_003AA4F8()
 }
 }
 
-uint32_t Auto_003AA55C(uint64_t param_1)
+int32_t Auto_003AA55C(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12943,7 +12943,7 @@ double Auto_003AB68C(double param_1)
 }
 }
 
-uint32_t Auto_003AB6DC()
+int32_t Auto_003AB6DC()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -12954,7 +12954,7 @@ uint32_t Auto_003AB6DC()
 }
 }
 
-uint32_t Auto_003AB9D4(int32_t param_1, uint64_t param_2, uint32_t param_3)
+int32_t Auto_003AB9D4(int32_t param_1, uint64_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -13004,7 +13004,7 @@ uint32_t Auto_003ABA84(int32_t param_1, uint64_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003ABF8C(int32_t param_1)
+int32_t Auto_003ABF8C(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -13015,7 +13015,7 @@ uint32_t Auto_003ABF8C(int32_t param_1)
 }
 }
 
-uint32_t Auto_003ABFB8(int32_t param_1)
+int32_t Auto_003ABFB8(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -13026,7 +13026,7 @@ uint32_t Auto_003ABFB8(int32_t param_1)
 }
 }
 
-uint32_t Auto_003ABFE4(int32_t param_1)
+int32_t Auto_003ABFE4(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -13037,7 +13037,7 @@ uint32_t Auto_003ABFE4(int32_t param_1)
 }
 }
 
-uint32_t Auto_003AC010(int32_t param_1)
+int32_t Auto_003AC010(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -13048,7 +13048,7 @@ uint32_t Auto_003AC010(int32_t param_1)
 }
 }
 
-uint32_t Auto_003AC03C(int32_t param_1, uint64_t param_2, uint32_t param_3)
+int32_t Auto_003AC03C(int32_t param_1, uint64_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -14007,7 +14007,7 @@ uint32_t Auto_003B1CD4(uint64_t param_1, int32_t param_2, int32_t param_3)
 }
 }
 
-int32_t Auto_003B1D64()
+uint32_t Auto_003B1D64()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -14064,7 +14064,7 @@ void Auto_003B1F14(uint64_t param_1)
 }
 }
 
-uint32_t Auto_003B22BC(int32_t param_1)
+int32_t Auto_003B22BC(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xA0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -14957,7 +14957,7 @@ uint8_t Auto_003B5D58(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B5FE0(int32_t param_1)
+int32_t Auto_003B5FE0(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -14976,7 +14976,7 @@ uint32_t Auto_003B5FE0(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B6050(int32_t param_1)
+int32_t Auto_003B6050(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -14995,7 +14995,7 @@ uint32_t Auto_003B6050(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B60C0(int32_t param_1)
+int32_t Auto_003B60C0(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15014,7 +15014,7 @@ uint32_t Auto_003B60C0(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B6348(int32_t param_1)
+int32_t Auto_003B6348(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15224,7 +15224,7 @@ int32_t Auto_003B7580(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B75E0(int32_t param_1, uint32_t param_2)
+int32_t Auto_003B75E0(int32_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15581,7 +15581,7 @@ int32_t Auto_003B7FE4(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B8044(int32_t param_1)
+int32_t Auto_003B8044(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15599,7 +15599,7 @@ uint32_t Auto_003B8044(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B80A4(int32_t param_1)
+int32_t Auto_003B80A4(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15635,7 +15635,7 @@ int32_t Auto_003B8104(int32_t param_1, uint32_t param_2)
 }
 }
 
-uint32_t Auto_003B8168(int32_t param_1, uint32_t param_2, uint32_t param_3, uint64_t param_4, uint64_t param_5, uint32_t param_6)
+int32_t Auto_003B8168(int32_t param_1, uint32_t param_2, uint32_t param_3, uint64_t param_4, uint64_t param_5, uint32_t param_6)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15686,7 +15686,7 @@ int32_t Auto_003B8234(int32_t param_1, uint64_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003B8298(int32_t param_1, uint32_t param_2)
+int32_t Auto_003B8298(int32_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15793,7 +15793,7 @@ int32_t Auto_003B8534(int32_t param_1)
 }
 }
 
-uint32_t Auto_003B87B4(int32_t param_1, uint64_t param_2)
+int32_t Auto_003B87B4(int32_t param_1, uint64_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15836,7 +15836,7 @@ uint32_t Auto_003B87B4(int32_t param_1, uint64_t param_2)
 }
 }
 
-uint32_t Auto_003B88A4(int32_t param_1)
+int32_t Auto_003B88A4(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -15913,7 +15913,7 @@ void Auto_003B9058(uint32_t param_1)
 }
 }
 
-uint32_t Auto_003B9168(int32_t param_1, int32_t param_2)
+int32_t Auto_003B9168(int32_t param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16437,7 +16437,7 @@ void Auto_003BB21C(uint32_t param_1)
 }
 }
 
-int32_t Auto_003BB9A8(uint64_t param_1, int32_t param_2, int32_t param_3)
+uint32_t Auto_003BB9A8(uint64_t param_1, int32_t param_2, int32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16486,7 +16486,7 @@ int32_t Auto_003BBA2C()
 }
 }
 
-int32_t Auto_003BBA80()
+uint32_t Auto_003BBA80()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16524,7 +16524,7 @@ uint32_t Auto_003BBD54()
 }
 }
 
-uint32_t Auto_003BBD98(double param_1)
+int32_t Auto_003BBD98(double param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16569,7 +16569,7 @@ uint32_t Auto_003BBE7C(uint64_t param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_003BBF1C()
+int32_t Auto_003BBF1C()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16592,7 +16592,7 @@ uint32_t Auto_003BBF1C()
 }
 }
 
-int32_t Auto_003BBF60()
+uint32_t Auto_003BBF60()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16662,7 +16662,7 @@ double Auto_003BC08C(double param_1, double param_2, double param_3, double para
 }
 }
 
-uint32_t Auto_003BC178(uint32_t param_1)
+int32_t Auto_003BC178(uint32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -16910,7 +16910,7 @@ uint64_t Auto_003BD98C(int32_t param_1, int32_t param_2)
 }
 }
 
-uint32_t Auto_003BDA5C(int32_t param_1, uint32_t param_2)
+int32_t Auto_003BDA5C(int32_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -17157,7 +17157,7 @@ uint64_t Auto_003BEAF0(uint32_t param_1)
 }
 }
 
-uint32_t Auto_003BEB38(uint32_t param_1, int32_t param_2)
+int32_t Auto_003BEB38(uint32_t param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -17376,7 +17376,7 @@ int32_t Auto_003C10E4(int32_t param_1)
 }
 }
 
-uint32_t Auto_003C1168(int32_t param_1)
+int32_t Auto_003C1168(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -17445,7 +17445,7 @@ uint8_t Auto_003C1CBC(int32_t param_1)
 }
 }
 
-uint32_t Auto_003C1CFC(int32_t param_1)
+int32_t Auto_003C1CFC(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -17462,7 +17462,7 @@ uint32_t Auto_003C1CFC(int32_t param_1)
 }
 }
 
-uint32_t Auto_003C1D3C(int32_t param_1)
+int32_t Auto_003C1D3C(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -18170,7 +18170,7 @@ uint8_t Auto_003CC85C(int32_t param_1, int32_t param_2)
 }
 }
 
-int32_t Auto_003CC9BC(int32_t param_1)
+uint32_t Auto_003CC9BC(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xB0u); const uint32_t sp_ = f_.old_sp; (void)sp_;

@@ -46,3 +46,15 @@ The game's own drawing stays; one shader or one more pass is changed. In the gam
 Both are set in the startup window and Main Options (F1). With both off a replayed picture is the
 same as without them, bit for bit.
 Needs more: surface relief on suits (new textures).
+
+## The sun's flare
+The sky keeps how much cloud covers each point in the picture's alpha, and dust and smoke add to it. After the scene the game draws a square over
+the sun (`0x84999C`) that only passes where that alpha is below 64, and has the chip count the points. At the start of the next view (`0x8498A8`)
+strength = points counted / points of the square; the flare (`0x84E51C`) is that strong, times the stage's own number (+0xFC). So scenery, cloud
+and dust all dim it.
+
+The recomp (11 December) damped this to 0.15 and counted cloud and dust as clear, because it seemed to swing too much. It also said "65,535 points" when there was no
+count yet, or the shader that counts was still being built: some 200 times a full sun, for a frame or two the first time it came into view. This build uses the game's
+own count (`tools/patch_port.py`, rsx_draw_engine.c), keeps the last one if one couldn't be made, and starts at 0 (`GCM_ZPASS_VALUE`, display_settings.cpp).
+Counts don't depend on resolution or anti-aliasing (checked: 13,374 at 1x, 13,368 at 2x with 4x anti-aliasing). A recording of a PS3 from 2010 (the
+sunrise in "Operation Desert Wind") shows a full, steady flare with a red streak and no flash as it comes into view.

@@ -9,7 +9,7 @@ F="-std=c++20 -O1 -fwrapv -fno-strict-aliasing -ffp-contract=off"
 mkdir -p /tmp/u0081v
 g++ $F -w -Iinclude -Iverify -msse4.1 -I"$R/project/recompiled102" -I"$R/ps3recomp-ce/runtime/ppu" -c verify/harness.cpp -o /tmp/u0081v/harness.o
 rm -f /tmp/u0081v/damage.cpp.o /tmp/u0081v/console.cpp.o
-for f in src/game/*.cpp src/port/frame_clock.cpp src/runtime/*.cpp; do
+for f in src/game/*.cpp src/port/frame_clock.cpp src/port/lan_motion.cpp src/port/lan_view.cpp src/runtime/*.cpp; do
   case "$f" in */damage.cpp) continue;; esac   # it calls much of the game: damage_test.sh
   g++ $F -Wall -Wextra -Wno-unused-parameter -Werror -Iinclude -msse4.1 -I"$R/project/recompiled102" -I"$R/ps3recomp-ce/runtime/ppu" -c "$f" -o "/tmp/u0081v/$(basename "$f").o"
 done

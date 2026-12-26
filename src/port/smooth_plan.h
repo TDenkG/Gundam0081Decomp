@@ -41,6 +41,31 @@ struct Plan {
         }
         return n;
     }
+    // The picture that is `t` of the way from the older frame to the newer.
+    Picture at(float t) const { return {t, before + double(t) * (now - before) + period + slack}; }
+};
+
+// How many of the pictures between can be had, by what one costs (seconds): all of them, one halfway (120 a second, evenly),
+// or none. Two of three would come unevenly. What the game's own frames take goes on beside it, so 14 of the 16.7 ms count.
+// All of them are given up a little later than they are taken up, for the two not to take turns.
+enum class Between { None, Half, All };
+struct Share {
+    bool all = true;
+    Between most = Between::All; double kept = 0, last = 0, rest = 10, until = 0, since = 0;
+    // The graphics card can be too busy without a picture costing more here: then the game's own frames wait for it, and those come
+    // first. `waited`: how long this frame did (seconds). One step down for ten seconds; twice as long each time it was too early.
+    // From one halfway to none only when it is bad (4 ms): a game that makes 56 frames of its own looks better with them than 60 without.
+    void held(double at, double waited) {
+        const double step = std::clamp(at - last, 0.0, 0.1); last = at; kept += (waited - kept) * std::min(1.0, step / 0.4);
+        if (most != Between::All && at >= until) { most = most == Between::None ? Between::Half : Between::All; since = at; kept = 0; return; }
+        if (kept < (most == Between::All ? 0.0007 : 0.004) || at - since < 0.5 || most == Between::None) return;
+        rest = since > 0 && at - since < 8 ? std::min(rest * 2, 160.0) : 10; most = most == Between::All ? Between::Half : Between::None; until = at + rest; since = at; kept = 0;
+    }
+    Between of(double cost, double rate, double period) {
+        const double can = 0.014 / std::max(1e-4, cost), want = 0.9 * rate * period; all = can >= want * (all ? 0.87 : 1.0);
+        const Between b = all ? Between::All : can >= 1 && rate * period > 1.5 ? Between::Half : Between::None;
+        return b < most ? b : most;
+    }
 };
 
 // What drawing one picture costs lately: the middle one of the last nine. Now and then one is held up for 100 ms by

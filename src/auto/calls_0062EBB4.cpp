@@ -288,7 +288,7 @@ int32_t Auto_0063F7F0()
 }
 }
 
-uint32_t Auto_0063F818()
+int32_t Auto_0063F818()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -299,7 +299,7 @@ uint32_t Auto_0063F818()
 }
 }
 
-uint32_t Auto_0063F840()
+int32_t Auto_0063F840()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;

@@ -10,11 +10,10 @@
 //   look=1          (contact shadows; a 4 in it, from before 25 December, was a colour setting and is passed over)
 //   suit_shadows=1 (suits in their own shadow, sharper ones on the ground near them)
 //   msaa=4          (0, 2, 4 or 8 samples a pixel)
-//   renderer=1      (the port's own renderer, as far as it goes)
+//   (renderer=, from before 26 December, is passed over: the port's own renderer is always on)
 //   key_main=112, key_secondary=113, key_debug=189   (keys.cpp)
 #include "u0081/port/console.h"
 #include "u0081/port/display.h"
-#include "u0081/port/objects.h"
 #include "u0081/render/shaders.h"
 #include <cstdint>
 #include <cstdio>
@@ -58,7 +57,6 @@ void load() {
             else if (std::sscanf(line, "look=%d", &v) == 1) g_display.look = (g_display.look & 2) | (v & 1);     // (2 is a line of its own: older files have another meaning there)
             else if (std::sscanf(line, "suit_shadows=%d", &v) == 1) g_display.look = (g_display.look & 1) | (v ? 2 : 0);
             else if (std::sscanf(line, "msaa=%d", &v) == 1) g_display.msaa = real_msaa(v);
-            else if (std::sscanf(line, "renderer=%d", &v) == 1) g_display.renderer = v != 0;
             else for (int k = 0; k < kKeys; ++k) if (std::sscanf(line, kKeyLine[k], &v) == 1 && key_valid(v)) g_display.key[k] = v;
         }
         std::fclose(f);
@@ -67,8 +65,8 @@ void load() {
 }
 void save() {
     if (FILE* f = std::fopen(settings_path().c_str(), "w")) {
-        std::fprintf(f, "fov_percent=%d\nultrawide=%d\nfilter=%d\ndetail=%d\ndistance=%d\nlook=%d\nsuit_shadows=%d\nmsaa=%d\nrenderer=%d\n", g_display.fov_percent.load(), int(g_display.ultrawide.load()),
-                     int(g_display.filter.load()), g_display.detail.load(), g_display.distance.load(), g_display.look & 1, g_display.look >> 1 & 1, g_display.msaa.load(), int(g_display.renderer.load()));
+        std::fprintf(f, "fov_percent=%d\nultrawide=%d\nfilter=%d\ndetail=%d\ndistance=%d\nlook=%d\nsuit_shadows=%d\nmsaa=%d\n", g_display.fov_percent.load(), int(g_display.ultrawide.load()),
+                     int(g_display.filter.load()), g_display.detail.load(), g_display.distance.load(), g_display.look & 1, g_display.look >> 1 & 1, g_display.msaa.load());
         for (int k = 0; k < kKeys; ++k) { std::fprintf(f, kKeyLine[k], g_display.key[k].load()); std::fputc('\n', f); }
         std::fclose(f);
     }
@@ -87,28 +85,28 @@ bool ours_in_front() {
 }
 #endif
 void report(const char* why) {
-    std::fprintf(stderr, "[display] %s: view %d%%, ultrawide %s, filter %s, detail distance %s, draw distance %s, contact shadows %s, suit shadows %s, anti-aliasing %dx, renderer %s\n", why, g_display.fov_percent.load(),
+    std::fprintf(stderr, "[display] %s: view %d%%, ultrawide %s, filter %s, detail distance %s, draw distance %s, contact shadows %s, suit shadows %s, anti-aliasing %dx\n", why, g_display.fov_percent.load(),
                  g_display.ultrawide.load() ? "on" : "off", g_display.filter.load() ? "on" : "off",
                  g_display.detail == 0 ? "always the best" : g_display.detail == 1 ? "original" : g_display.detail == 2 ? "2x" : "4x",
                  g_display.distance == 0 ? "unlimited" : g_display.distance == 1 ? "original" : g_display.distance == 15 ? "1.5x" : "2x",
-                 g_display.look & 1 ? "on" : "off", g_display.look & 2 ? "on" : "off", g_display.msaa.load(), g_display.renderer.load() ? "new" : "original");
+                 g_display.look & 1 ? "on" : "off", g_display.look & 2 ? "on" : "off", g_display.msaa.load());
 }
 } // namespace
 
-// The toolkit reads RSX_AA when it starts; settings_window.cpp tells it of a change later on.
+// The toolkit reads these when it starts; settings_window.cpp tells it of a change later on.
 static void tell_msaa() {
 #ifdef _WIN32
     const int v = g_display.msaa; _putenv_s("RSX_AA", v == 2 ? "msaa2" : v == 4 ? "msaa4" : v == 8 ? "msaa8" : "0");
+    _putenv_s("GCM_ZPASS_VALUE", "0");                               // before the first count of the sun's pixels there is none to see, not 65,535 (patch_port.py)
 #endif
 }
-static void loaded() { static std::once_flag once; std::call_once(once, [] { load(); render::set_look(g_display.look); tell_msaa(); objects_want(g_display.renderer); report("settings"); }); }
+static void loaded() { static std::once_flag once; std::call_once(once, [] { load(); render::set_look(g_display.look); tell_msaa(); report("settings"); }); }
 
 int display_get(int o) {
     loaded();
     if (o >= kOptContact && o <= kOptSuits) return g_display.look >> (o - kOptContact) & 1;
     if (o >= kOptKey && o < kOptKey + int(kKeys)) return g_display.key[o - kOptKey];
     if (o == kOptAA) return g_display.msaa;
-    if (o == kOptRenderer) return g_display.renderer;
     return o == kOptView ? g_display.fov_percent.load() : o == kOptUltrawide ? int(g_display.ultrawide.load()) : o == kOptFilter ? int(g_display.filter.load()) : o == kOptDistance ? g_display.distance.load() : g_display.detail.load();
 }
 void display_set(int o, int v) {
@@ -118,7 +116,6 @@ void display_set(int o, int v) {
         g_display.look = v ? g_display.look | bit : g_display.look & ~bit; render::set_look(g_display.look);
     }
     if (o == kOptAA) { g_display.msaa = real_msaa(v); tell_msaa(); }
-    if (o == kOptRenderer) { g_display.renderer = v != 0; objects_want(v != 0); }
     if (o == kOptView) g_display.fov_percent = clamp_fov(v);
     if (o == kOptUltrawide) g_display.ultrawide = v != 0;
     if (o == kOptFilter) g_display.filter = v != 0;

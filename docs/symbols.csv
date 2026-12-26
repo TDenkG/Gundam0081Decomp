@@ -232,3 +232,14 @@ address,kind,name,file,status,notes
 0x008496C8,function,Piece_Draw,src/port/scene_list.cpp,wrapped,writes the draw of one GiPiece
 0x0083AA6C,function,Piece_SetCorners,,named,where a piece's corners are and what they are made of
 0x0088F294,function,Gcm_DrawIndexed,,named,the graphics commands of an indexed draw
+0x0095D580,function,GiSpriteLayer_Draw,src/port/sprite_layer.cpp,decompiled+verified,writing; menus; fades: a list of flat squares
+0x00849594,function,DrawView_Square,src/port/sprite_layer.cpp,decompiled+verified,a square over the whole window for the steps on the finished picture
+0x00857D08,function,Movie_Draw,,named,the movie player
+0x001071F0,function,History_At,src/port/lan_view.cpp,decompiled+changed,where something was at a time from its history (newest first at +0x290); goes on in a straight line past the newest
+0x0038B604,function,App_SetRate,src/port/lan_view.cpp,decompiled+changed,ticks of the screen a frame takes; a battle starting online asks for 3 (0x2081A4) and goes back to battle +0x70 at its end (0x20802C)
+0x0038AECC,function,App_GetRate,,named,ticks of the screen a frame takes
+0x002040A0,function,Battle_StartClock,,named,sets the hold-back (0xD8D890): 8 steps online and 0 offline
+0x00201824,function,Net_StateAt,,named,a player's state in the snapshot of a time
+0x00203734,function,Net_ReadPacket,,named,takes in one packet by its kind (8: a player's state to the host; 9: the host's snapshot)
+0x00355810,function,Net_SendSnapshot,,named,the host's snapshot of everybody
+0x00355FB8,function,Net_SendOwnState,,named,this player's state to the host

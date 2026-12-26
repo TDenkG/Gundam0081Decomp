@@ -19,7 +19,6 @@ struct Display {
     std::atomic<int>  distance{1};           // scenery is drawn this many times further (15: one and a half); 0 = all of it
     std::atomic<int>  look{0};               // what this port adds to the picture (off, as the original): 1 contact shadows, 2 suits' own shadows
     std::atomic<int>  msaa{0};               // samples a pixel in the scene (0: off, as the original); the suits' edges are strips thinner than a pixel
-    std::atomic<bool> renderer{true};        // the port's own renderer, as far as it goes (docs/renderer.md); off: all as before
     std::atomic<int>  key[kKeys]{};          // Windows' numbers of the keys above
     std::atomic<bool> in_battle{false};      // set by the game's camera each frame
     std::atomic<float> shape{16.0f / 9.0f};  // width / height the battle is drawn for
@@ -28,7 +27,7 @@ extern Display g_display;
 
 // The settings one by one, for the windows that change them; kept in
 // decomp_settings.ini by display_save().
-enum Option { kOptView = 0, kOptUltrawide = 1, kOptFilter = 2, kOptDetail = 3, kOptDistance = 4, kOptContact = 5, kOptSuits = 6, kOptKey = 8, kOptAA = kOptKey + int(kKeys), kOptRenderer };   // kOptKey + a Key
+enum Option { kOptView = 0, kOptUltrawide = 1, kOptFilter = 2, kOptDetail = 3, kOptDistance = 4, kOptContact = 5, kOptSuits = 6, kOptKey = 8, kOptAA = kOptKey + int(kKeys) };   // kOptKey + a Key
 int  display_get(int option);
 void display_set(int option, int value);
 void display_save();

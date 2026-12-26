@@ -20,9 +20,11 @@
 #include "rows_camera.h"
 #include "scrolled_mesh.h"
 #include "u0081/port/objects.h"
+#include "u0081/port/effects.h"
 #include "same_corners.h"
 #include "smooth_plan.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -42,7 +44,7 @@ enum Kind : uint8_t { kTargets, kPipeline, kVs, kPs, kTex, kVtex, kViewport, kSc
 struct Cmd { Kind kind; uint32_t a[7]; uint32_t at, bytes; };     // at/bytes: in the frame's data
 struct Draw {                                                      // what a draw is known by, and where its numbers are
     uint64_t same, like, thing, recipe, model, code, reads, shape;                                  // with / without its vertex count; whatever is left over in the settings, and at any size of the picture it is drawn into; the model alone, whatever it is painted with
-    uint32_t shape_count, vs, vs_bytes, ps, ps_bytes, v, v_bytes, stride, count, bones, pass, pipe, unit, quad, at; bool text, placed_; bool flat, placed, other_corners, rows, trees;
+    uint32_t shape_count, vs, vs_bytes, ps, ps_bytes, v, v_bytes, stride, count, bones, pass, pipe, unit, quad, at, ids = 0, card = 0; bool text, placed_; bool flat, placed, other_corners, rows, trees;
     u0081::port::Object object;                                      // what it is, by the game's own list (objects.h), if anybody asks
     int before = -1, guess = -1, camera = -1;                                   // the same draw in the older frame; or where it would have been, in g_guess; or, for trees, one that was seen by the same camera
     const u0081::port::Moved* moved = nullptr; const u0081::port::Bent* bent = nullptr;                     // told by the game: the thing's own move, when it has no older self here
@@ -224,7 +226,10 @@ uint32_t quads_of(rsx_topology top, uint32_t n, uint32_t stride, const u32* idx,
 void p_draw(void* u, rsx_topology top, const void* v, u32 n, u32 stride, const u32* idx, u32 ni) {
     const uint32_t va = now().put(v, n * stride), ia = idx ? now().put(idx, ni * 4) : 0;
     Cmd& c = rec(kDraw); c.a[0] = uint32_t(top); c.a[1] = n; c.a[2] = stride; c.a[3] = idx ? ni : 0; c.a[4] = ia; c.a[5] = idx != nullptr; c.at = va; c.bytes = n * stride;
-    note(n, ni, top, va, n * stride, stride); { Draw& d = now().draw.back(); if (d.placed && !d.flat && in_view(constants(now(), d, d.at))) d.unit = quads_of(top, n, stride, idx, ni); }
+    note(n, ni, top, va, n * stride, stride); { Draw& d = now().draw.back(); if (d.placed && !d.flat && in_view(constants(now(), d, d.at))) d.unit = quads_of(top, n, stride, idx, ni);
+      uint32_t ids[256]; if (d.unit == 4 && u0081::port::effects_here(u0081::port::commands_at(), n / 4, ids)) {      // whose they are (effects.h)
+          d.ids = now().put(ids, n) + 1; if (g_rsx_capture_on) for (u32 i = 0; i < n / 4; ++i) rsx_capture_method(u0081::port::kParticleMethod, ids[i]); }
+      else if (d.unit != 4 && !d.flat && !d.bones && stride == 48 && n >= 3 && u0081::port::effects_here(u0081::port::commands_at(), 1, ids)) { d.card = ids[0]; if (g_rsx_capture_on) rsx_capture_method(u0081::port::kParticleMethod, ids[0]); } }
     R->draw(u, top, v, n, stride, idx, ni); STEP(g_rt, g_rt, now().draw.size() - 1, false);
 }
 void p_draw_buf(void* u, rsx_topology top, u32 b, u32 vo, u32 n, u32 stride, u32 io, u32 ni) {
@@ -367,9 +372,20 @@ void match_words(Frame& n, Frame& o) {
         for (const Pair& q : pairs) if (!done[size_t(q.i)] && !used[size_t(q.j)]) pair(q.i, q.j);
     }
 }
+// The same sheet a frame before? Its slot can have gone to a new one meanwhile, elsewhere or of another size.
+Box sheet_box(const Frame& f, const Draw& d) { return box(reinterpret_cast<const float*>(f.data.data() + d.v), d.count, d.stride / 4); }
+bool same_sheet(const Frame& n, const Draw& d, const Frame& o, const Draw& q) {
+    if (q.count != d.count || q.stride != d.stride || q.v_bytes != d.v_bytes || q.vs_bytes != d.vs_bytes || q.recipe != d.recipe) return false;
+    const Box x = sheet_box(n, d), y = sheet_box(o, q); const float a = x.size(), b = y.size(); if (a > b * 2.5f + 2 || b > a * 2.5f + 2) return false;
+    float off = 0; for (int c = 0; c < 3; ++c) off = std::max(off, std::fabs(x.lo[c] + x.hi[c] - y.lo[c] - y.hi[c]) * 0.5f); return off <= std::max(0.5f * std::max(a, b), 60.0f) * float(g_back);      // (a shot goes 50 in a sixtieth)
+}
 void match(Frame& n, Frame& o) {
     find_camera(n, o); for (Draw& d : n.draw) d.before = -1;
     match_words(n, o);
+    // Sheets of the effects (a thruster's cone, a piece of a wreck) whose particle is known: that one or none. By their matrix, the camera's,
+    // they are all alike, and at a charged lunge the cones were lost: they stood a whole step ahead of the suit in every picture between.
+    { std::unordered_map<uint32_t, int> was; for (size_t i = 0; i < o.draw.size(); ++i) if (o.draw[i].card) was[o.draw[i].card] = int(i);
+      if (!was.empty()) for (Draw& d : n.draw) if (d.card) if (const auto e = was.find(d.card); e != was.end() && same_sheet(n, d, o, o.draw[size_t(e->second)])) d.before = e->second; }
     // third: the same model by the same program, in another state or painted differently. A light
     // coming near changes the state of nearly the whole scene from one frame to the next.
     const auto key = [](const Draw& d, int pass) { return pass == 0 ? d.same : pass == 1 ? mix(mix(d.thing, d.count), d.shape_count) : pass == 2 ? d.like : pass == 3 ? d.thing : mix(mix(d.model ? d.model : d.shape, d.stride), d.code); };
@@ -379,10 +395,10 @@ void match(Frame& n, Frame& o) {
     const auto known = [](const Draw& d, int pass) { return pass == 0 || pass == 2 ? true : pass == 1 ? !d.flat && (d.unit || d.rows) && !d.trees : pass == 3 ? !d.flat && d.unit && !d.trees : d.model || (d.bones && !d.flat); };     // small parts of a suit, such as its visor, bring their vertices along
     for (int pass = 0; pass < 5; ++pass) {
         std::unordered_map<uint64_t, std::vector<int>> old; std::vector<char> used(o.draw.size(), 0);
-        for (const Draw& d : n.draw) if (pass && d.before >= 0) used[size_t(d.before)] = 1;
-        for (size_t i = 0; i < o.draw.size(); ++i) if (!used[i] && !o.draw[i].text && known(o.draw[i], pass)) old[key(o.draw[i], pass)].push_back(int(i));
+        for (const Draw& d : n.draw) if (d.before >= 0 && (pass || d.card)) used[size_t(d.before)] = 1;
+        for (size_t i = 0; i < o.draw.size(); ++i) if (!used[i] && !o.draw[i].text && !o.draw[i].card && known(o.draw[i], pass)) old[key(o.draw[i], pass)].push_back(int(i));
         std::unordered_map<uint64_t, std::vector<int>> mine;
-        for (size_t i = 0; i < n.draw.size(); ++i) if (n.draw[i].text) continue; else if (!pass) { mine[n.draw[i].same].push_back(int(i)); } else if (n.draw[i].before < 0 && known(n.draw[i], pass)) mine[key(n.draw[i], pass)].push_back(int(i));
+        for (size_t i = 0; i < n.draw.size(); ++i) if (n.draw[i].text || n.draw[i].card) continue; else if (!pass) { mine[n.draw[i].same].push_back(int(i)); } else if (n.draw[i].before < 0 && known(n.draw[i], pass)) mine[key(n.draw[i], pass)].push_back(int(i));
         for (auto& [k, m] : mine) {
             auto it = old.find(k); if (it == old.end()) continue; auto& c = it->second;
             if (m.size() == 1 && c.size() == 1) { Draw& d = n.draw[size_t(m[0])]; if (!too_far(d, apart(n, d, o, o.draw[size_t(c[0])])) || same_turn(n, d, o, o.draw[size_t(c[0])])) d.before = c[0]; continue; }
@@ -512,23 +528,52 @@ void match_tracked(Frame& n, const Frame& o) {
         else if (d.before >= 0) ++c.unknown;
     }
 }
-struct Quad { uint64_t kind, thing; const float* v; uint32_t verts, step; };
+struct Quad { uint64_t kind, thing; const float* v; uint32_t verts, step, id; };
 struct Move { float x, y, z; };
+std::vector<Move> g_sheet_move;                                      // the same for each draw that is a sheet of its own
 std::vector<Move> g_quad_move;                                       // and for those that are new, how far things beside them have come: a flame starts at a nozzle that moves
+std::vector<char> g_quad_born;                                      // 1: it wasn't there in the older frame, for certain: it comes in bit by bit
 std::vector<const float*> g_quad_from;                              // for each quad of the newest frame, its vertices in the older one, or none
 std::vector<Quad> quads(const Frame& f, std::vector<uint32_t>* first) {
     std::vector<Quad> q;
     for (const Draw& d : f.draw) { if (first) first->push_back(uint32_t(q.size())); if (!d.unit) continue; const float* v = reinterpret_cast<const float*>(f.data.data() + d.v); const uint32_t st = d.stride / 4;
-        for (uint32_t i = 0; i < d.count; i += d.unit) q.push_back({mix(mix(d.like, d.stride), d.unit), mix(d.thing, d.unit), v + i * st, d.unit, st}); }
+        for (uint32_t i = 0; i < d.count; i += d.unit) { uint32_t id = 0; if (d.ids) std::memcpy(&id, f.data.data() + d.ids - 1 + i, 4); q.push_back({mix(mix(d.like, d.stride), d.unit), mix(d.thing, d.unit), v + i * st, d.unit, st, id}); } }
     return q;
+}
+struct Known { uint64_t asked = 0, found = 0; } g_known, g_known_sheets;             // of the squares, and of the sheets, the game's list knows
+bool same_particle(const Quad& p, const Quad& q) {
+    const Box x = box(p.v, p.verts, p.step), y = box(q.v, q.verts, q.step); float mx[3] = {}, my[3] = {}, wide = 0, was = 0;
+    const auto across = [](const Quad& k) { float d = 0; for (int c = 0; c < 3; ++c) { const float e = k.v[c] - k.v[2 * k.step + uint32_t(c)]; d += e * e; } return std::sqrt(d); };       // corner to corner: turning doesn't change it
+    wide = across(p); was = across(q); if (wide > was * 1.6f + 1.5f || was > wide * 1.6f + 1.5f) return false;
+    float off = 0; for (int c = 0; c < 3; ++c) { mx[c] = (x.lo[c] + x.hi[c]) * 0.5f; my[c] = (y.lo[c] + y.hi[c]) * 0.5f; off = std::max(off, std::fabs(mx[c] - my[c])); }
+    return off <= std::max(0.5f * std::max(wide, was), 12.0f) * float(g_back);
 }
 void match_quads(Frame& n, const Frame& o) {
     std::vector<uint32_t> first; const std::vector<Quad> a = quads(n, &first), b = quads(o, nullptr); g_quad_from.assign(a.size(), nullptr);
     for (size_t i = 0; i < n.draw.size(); ++i) n.draw[i].quad = first[i];
     std::unordered_map<uint64_t, std::pair<std::vector<uint32_t>, std::vector<uint32_t>>> kinds;
-    for (uint32_t i = 0; i < a.size(); ++i) kinds[a[i].kind].first.push_back(i);
-    for (uint32_t i = 0; i < b.size(); ++i) if (auto k = kinds.find(b[i].kind); k != kinds.end()) k->second.second.push_back(i);
+    for (uint32_t i = 0; i < a.size(); ++i) kinds[a[i].kind];           // (which kinds there are; who is left of them, below)
+    // First the haze: a sheet before the camera, known by its place on the screen. By how far it went (4 at most) it was lost as soon as the
+    // suit was faster than that, as in a charged lunge, and stayed ahead: the ground it no longer covered was black along the bottom.
+    std::vector<char> sheet(b.size(), 0);
+    { struct Seen { std::array<float, 16> m; const Quad* q; uint64_t thing; uint32_t at; }; std::vector<Seen> was; uint32_t at = 0;
+      const auto camera = [](const Frame& f, const Draw& d, std::array<float, 16>& m) { const uint32_t c = !d.rows && in_world(constants(f, d, d.at)) ? d.at + 4 : d.at; if ((c + 4) * 16 > d.vs_bytes) return false;
+          const float* v = constants(f, d, c); for (size_t k = 0; k < 16; ++k) m[k] = d.rows ? v[(k % 4) * 4 + k / 4] : v[k]; return true; };
+      const auto large = [](const std::array<float, 16>& m, const Quad& q) { return u0081::port::sheet_on_screen(m.data(), q.v, m.data(), q.v, int(q.verts), q.step); }; std::array<float, 16> m;
+      for (const Draw& d : o.draw) if (d.unit) { const bool seen = camera(o, d, m); for (uint32_t i = 0; i < d.count; i += d.unit, ++at) if (seen && large(m, b[at])) was.push_back({m, &b[at], b[at].thing, at}); }
+      if (!was.empty()) for (const Draw& d : n.draw) if (d.unit && camera(n, d, m)) { for (uint32_t i = 0; i < d.count; i += d.unit) { const uint32_t k = d.quad + i / d.unit; if (!large(m, a[k])) continue;
+          for (const Seen& w : was) if (!sheet[w.at] && w.thing == a[k].thing && w.q->verts == a[k].verts && w.q->step == a[k].step && u0081::port::sheet_on_screen(m.data(), a[k].v, w.m.data(), w.q->v, int(a[k].verts), a[k].step)) { sheet[w.at] = 1; g_quad_from[k] = w.q->v; break; } } } }
+    // Then those the game's list knows: the same particle, wherever it went and however it turned. (Its place in the list can have gone to
+    // a new one meanwhile: that is far off, or of another size.) One that wasn't there before is new, and not to be guessed at.
+    std::vector<char> known_(a.size(), 0);
+    { std::unordered_map<uint32_t, uint32_t> was; for (uint32_t i = 0; i < b.size(); ++i) if (b[i].id && !sheet[i]) was[b[i].id] = i;
+      if (!was.empty()) for (uint32_t i = 0; i < a.size(); ++i) if (a[i].id && !g_quad_from[i]) { known_[i] = 1; ++g_known.asked; const auto e = was.find(a[i].id); if (e == was.end()) continue; const Quad& q = b[e->second];
+          if (sheet[e->second] || q.verts != a[i].verts || q.step != a[i].step || !same_particle(a[i], q)) continue; sheet[e->second] = 1; g_quad_from[i] = q.v; ++g_known.found; } 
+      for (uint32_t i = 0; i < b.size(); ++i) if (b[i].id) sheet[i] = 1;
+      g_quad_born.assign(a.size(), 0); if (!was.empty()) for (uint32_t i = 0; i < a.size(); ++i) g_quad_born[i] = known_[i] && !g_quad_from[i] && a[i].step >= 12; }
     static u0081::port::CardPairs pairs; static std::vector<u0081::port::Card> x, y;
+    for (uint32_t i = 0; i < a.size(); ++i) if (!g_quad_from[i] && !known_[i]) kinds[a[i].kind].first.push_back(i);
+    for (uint32_t i = 0; i < b.size(); ++i) if (!sheet[i]) if (auto k = kinds.find(b[i].kind); k != kinds.end()) k->second.second.push_back(i);
     const auto cards = [](std::vector<u0081::port::Card>& to, const std::vector<Quad>& from, const std::vector<uint32_t>& which) {
         to.clear(); for (uint32_t i : which) { const Box k = box(from[i].v, from[i].verts, from[i].step); to.push_back({from[i].v, {k.lo[0], k.lo[1], k.lo[2]}, {k.hi[0], k.hi[1], k.hi[2]}, k.size(), uint32_t(to.size())}); } };
     for (auto& [k, m] : kinds) {
@@ -544,19 +589,22 @@ void match_quads(Frame& n, const Frame& o) {
     for (const Quad& q : b) if (!kinds.count(q.kind)) changed[q.thing] = true;
     if (!changed.empty()) {
         std::vector<char> used(b.size(), 0); { std::unordered_map<const float*, uint32_t> at; for (uint32_t i = 0; i < b.size(); ++i) at[b[i].v] = i; for (const float* v : g_quad_from) if (v) used[at[v]] = 1; }
-        for (uint32_t i = 0; i < a.size(); ++i) if (!g_quad_from[i] && changed.count(a[i].thing)) things[a[i].thing].first.push_back(i);
-        for (uint32_t i = 0; i < b.size(); ++i) if (!used[i]) if (auto k = things.find(b[i].thing); k != things.end()) k->second.second.push_back(i);
+        for (uint32_t i = 0; i < a.size(); ++i) if (!g_quad_from[i] && !known_[i] && changed.count(a[i].thing)) things[a[i].thing].first.push_back(i);
+        for (uint32_t i = 0; i < b.size(); ++i) if (!used[i] && !sheet[i]) if (auto k = things.find(b[i].thing); k != things.end()) k->second.second.push_back(i);
         for (auto& [k, m] : things) {
             if (m.second.empty()) continue;
             cards(x, a, m.first); cards(y, b, m.second); const Quad& q = a[m.first[0]];
             pairs.find(x, y, q.verts, q.step, float(g_back), [&](uint32_t i, uint32_t j) { g_quad_from[m.first[i]] = b[m.second[j]].v; }, true);
         }
     }
-    struct Known { float at[3]; Move by; uint64_t kind; }; std::vector<Known> known; g_quad_move.assign(a.size(), Move{});
+    struct Known { float at[3]; Move by; uint64_t kind; }; std::vector<Known> known; g_quad_move.assign(a.size(), Move{}); g_sheet_move.assign(n.draw.size(), Move{});
     const auto middle = [](const Box& x, float* m) { for (int c = 0; c < 3; ++c) m[c] = (x.lo[c] + x.hi[c]) * 0.5f; };
+    for (const Draw& d : n.draw) if (d.card && d.before >= 0) { Known k; float w[3]; middle(sheet_box(n, d), k.at); middle(sheet_box(o, o.draw[size_t(d.before)]), w); k.by = {k.at[0] - w[0], k.at[1] - w[1], k.at[2] - w[2]}; k.kind = 0; known.push_back(k); }
     for (size_t i = 0; i < a.size(); ++i) if (g_quad_from[i]) { Known k; float w[3]; middle(box(a[i].v, a[i].verts, a[i].step), k.at); middle(box(g_quad_from[i], a[i].verts, a[i].step), w); k.by = {k.at[0] - w[0], k.at[1] - w[1], k.at[2] - w[2]}; k.kind = a[i].kind; known.push_back(k); }
     for (size_t i = 0; i < a.size(); ++i) if (!g_quad_from[i]) { float m[3], best = 12; middle(box(a[i].v, a[i].verts, a[i].step), m);
         for (const Known& k : known) { if (std::fabs(k.at[0] - m[0]) * 0.5f >= best || std::fabs(k.at[2] - m[2]) * 0.5f >= best) continue; const float d = std::sqrt((k.at[0] - m[0]) * (k.at[0] - m[0]) + (k.at[1] - m[1]) * (k.at[1] - m[1]) + (k.at[2] - m[2]) * (k.at[2] - m[2])) * (k.kind == a[i].kind ? 0.5f : 1.0f); if (d < best) { best = d; g_quad_move[i] = k.by; } } }
+    for (size_t i = 0; i < n.draw.size(); ++i) if (const Draw& d = n.draw[i]; d.card) { ++g_known_sheets.asked; if (d.before >= 0) { ++g_known_sheets.found; continue; } float m[3], best = 12; middle(sheet_box(n, d), m);      // a new sheet, the same
+        for (const Known& k : known) { const float d2 = std::sqrt((k.at[0] - m[0]) * (k.at[0] - m[0]) + (k.at[1] - m[1]) * (k.at[1] - m[1]) + (k.at[2] - m[2]) * (k.at[2] - m[2])); if (d2 < best) { best = d2; g_sheet_move[i] = k.by; } } }
 }
 // Matrices to the screen that draws share, such as the camera's own (all smoke and flames
 // use it): what each was in the older frame, by the votes of all that used it.
@@ -811,8 +859,7 @@ bool rows_back(const Draw& d, const float* now, float* was) {
     if (view == g_view_back.end() || !in_view(f) || !to_screen(f)) return false;
     view_back(view->second, f, g); for (int k = 0; k < 16; ++k) was[k] = g[(k % 4) * 4 + k / 4]; return true;
 }
-// What the game's own list says of each draw (objects.h) against what was worked out above. It goes by the list with the new renderer on (Main
-// Options, or U0081_OBJECTS=2).
+// What the game's own list says of each draw (objects.h) against what was worked out above. It goes by the list.
 struct ObjectPairs { uint64_t draws = 0, known = 0, same = 0, other = 0, missed = 0, wrong = 0, fresh = 0; } g_object_pairs; int g_objects_told = 0;
 void match_objects(Frame& n, const Frame& o) {
     if (!u0081::port::objects_on()) return;
@@ -928,7 +975,10 @@ extern "C" u32 u0081_smooth_draw(float t, int back) {
         if (back && d.unit && !(off() & 4)) {
             vv.assign(F(c.at), F(c.at) + c.bytes / 4); const uint32_t st = d.stride / 4;
             for (uint32_t i = 0; i < d.count; i += d.unit) if (const float* a = g_quad_from[d.quad + i / d.unit]) blend_quad(vv.data() + i * st, a, F(c.at) + i * st, d.unit, st, t);
-                else { const Move& m = g_quad_move[d.quad + i / d.unit]; for (uint32_t k = 0; k < d.unit; ++k) { float* q = vv.data() + (i + k) * st; q[0] -= m.x * (1 - t); q[1] -= m.y * (1 - t); q[2] -= m.z * (1 - t); } }
+                else { const Move& m = g_quad_move[d.quad + i / d.unit]; for (uint32_t k = 0; k < d.unit; ++k) { float* q = vv.data() + (i + k) * st; q[0] -= m.x * (1 - t); q[1] -= m.y * (1 - t); q[2] -= m.z * (1 - t); if (g_quad_born[d.quad + i / d.unit]) q[7] *= t; } }
+            v = vv.data(); ++g_moved;
+        } else if (back && d.card && !p && c.bytes && di - 1 < g_sheet_move.size() && !(off() & 4)) {       // a sheet that is new: along with what is beside it, and bit by bit
+            vv.assign(F(c.at), F(c.at) + c.bytes / 4); const Move& m = g_sheet_move[di - 1]; for (float* q = vv.data(); q < vv.data() + vv.size(); q += d.stride / 4) { q[0] -= m.x * (1 - t); q[1] -= m.y * (1 - t); q[2] -= m.z * (1 - t); q[7] *= t; }
             v = vv.data(); ++g_moved;
         } else if (p && !d.other_corners && !(off() & 4) && p->v_bytes == c.bytes && p->stride == c.a[2] && c.bytes && std::memcmp(o.data.data() + p->v, v, c.bytes)) {
             vv.resize(c.bytes / 4); bool ok = true;
@@ -1039,7 +1089,7 @@ Rates& rates() { static Rates r; return r; }
 extern "C" int u0081_smooth_rate(void) { return rates().now.load(std::memory_order_relaxed); }
 extern "C" void u0081_smooth_set_rate(int fps) { rates().wanted = real_rate(fps); }      // any thread; from the next frame on
 namespace {
-u0081::port::Plan g_plan; u0081::port::Cost g_cost;
+u0081::port::Plan g_plan; u0081::port::Cost g_cost; u0081::port::Share g_share;
 #ifdef U0081_SLOW_CLOCK
 extern "C" void test_poke(int);
 #endif
@@ -1049,6 +1099,7 @@ void report(double now) {
     int shown, late, left; const double worst = u0081_show_late(&shown, &late, &left); const double s = now - r.from;
     std::fprintf(stderr, "[smooth] %.1f pictures a second (game %.1f): %.1f drawn between, %.1f its own; making them %.1f ms a frame, %.1f at most; %d late (worst %.1f ms), %d left out, %d frames short of time, %d scene changes; ahead by %.1f ms\n",
                  shown / s, r.frames / s, r.drawn / s, r.own / s, 1e3 * r.drawing / std::max(1, r.frames), 1e3 * r.most, late, 1e3 * worst, left, r.behind, r.cuts, 1e3 * (g_plan.period + g_plan.slack));
+    if (g_known.asked) { std::fprintf(stderr, "[effects] %llu of %llu squares and %llu of %llu sheets were the same particle's a frame before, the rest new\n", (unsigned long long)g_known.found, (unsigned long long)g_known.asked, (unsigned long long)g_known_sheets.found, (unsigned long long)g_known_sheets.asked); g_known = g_known_sheets = {}; }
     if (g_object_pairs.known) { const ObjectPairs& c = g_object_pairs; const auto k = u0081::port::objects_count(); std::fprintf(stderr, "[object] %llu of %llu draws known by the game's list: %llu paired as the list says, %llu new to both; %llu paired with another, %llu not paired though they were there, %llu paired though new. Pieces noted %llu, met %llu, passed over %llu\n", (unsigned long long)c.known, (unsigned long long)c.draws, (unsigned long long)c.same, (unsigned long long)c.fresh, (unsigned long long)c.other, (unsigned long long)c.missed, (unsigned long long)c.wrong, (unsigned long long)k.noted, (unsigned long long)k.found, (unsigned long long)k.skipped); g_object_pairs = {}; }
     if (g_other_corners.draws) { std::fprintf(stderr, "[smooth] lists of trees and the like that had changed: %llu draws in %llu frames, not blended corner by corner\n", (unsigned long long)g_other_corners.draws, (unsigned long long)g_other_corners.frames); g_other_corners = {}; }
     // late pictures: allow more time for drawing them; none: a little less
@@ -1059,6 +1110,7 @@ void report(double now) {
 // Between two frames: to another rate, and to remembering or not.
 } // namespace
 // For cost.cpp, which looks for what holds the pictures up: counts pictures, and what is being done.
+extern "C" double g_rsx_frame_gpu_wait_ms;                          // the engine's: how long the game's drawing stood still for the graphics card
 extern "C" { volatile unsigned u0081_beat = 0; volatile int u0081_beat_in = 0; }
 namespace {
 void change_rate() {
@@ -1071,7 +1123,7 @@ void change_rate() {
         for (auto& [h, m] : g_made) if (m && m != h) R->texture_release(R->user, m);
         g_made.clear();
     }
-    g_on = to > 0; g_vs_ok = false; g_paired = 0; g_cost = {}; g_plan = {}; g_report = {}; use(g_on);
+    g_on = to > 0; g_vs_ok = false; g_paired = 0; g_cost = {}; g_share = {}; g_plan = {}; g_report = {}; use(g_on);
     std::fprintf(stderr, "[smooth] %s\n", to ? "pictures between the game's frames from now on" : "the game's own frames only from now on");
 }
 void show_frame(void* u, u32 s) {
@@ -1090,8 +1142,12 @@ void show_frame(void* u, u32 s) {
     // Drawing them must not hold the game up: as many as fit in most of a frame, by
     // what one has cost lately (waiting for the card included). What it cost is forgotten
     // slowly, so that a slow moment isn't held against it for good.
-    const int fit = waiting >= 3 ? 1 : std::max(1, int(0.014 / std::max(1e-4, g_cost.usual())));
-    if (n > fit) { ++r.behind; if (fit == 1) { row[0] = row[n - 1]; row[0].t = 1; } else for (int j = 0; j < fit; ++j) row[j] = row[(j + 1) * n / fit - 1]; n = fit; }
+    // (Share, smooth_plan.h: all of them, one halfway, or none, each evenly apart.)
+#ifndef U0081_SLOW_CLOCK                                            // (a test has no graphics card to spare)
+    g_share.held(at, g_rsx_frame_gpu_wait_ms * 1e-3);                 // (the engine sets it back to nothing after every frame it shows)
+#endif
+    const u0081::port::Between share = waiting >= 3 ? u0081::port::Between::None : g_share.of(g_cost.usual(), u0081_smooth_rate(), g_plan.period);
+    if (n > 0 && !cut && share != u0081::port::Between::All) { ++r.behind; if (share == u0081::port::Between::None) { row[0] = g_plan.at(1.0f); n = 1; } else { row[0] = g_plan.at(0.5f); row[1] = g_plan.at(1.0f); n = 2; } }
     g_cost.frame();
     bool own = false;
     for (int i = 0; i < n; ++i) {

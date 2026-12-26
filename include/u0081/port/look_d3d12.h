@@ -7,7 +7,7 @@
  *   gi_dof    the focus pass, whose numbers say how a depth becomes a distance
  * The step is one triangle over the whole picture that multiplies what is there. */
 enum { LOOK_OTHER, LOOK_SOLID, LOOK_GRADE, LOOK_FOCUS };
-typedef struct { u8 kind, fp16; u16 fmt; } LookPipe;
+typedef struct { u8 kind, fp16, effect; u16 fmt; } LookPipe;
 static LookPipe s_look_pipe[ENG_MAX_PIPES];
 static struct { u32 rt, depth, from; float clip[4]; int have_clip, done; u32 made[2], made_from[2]; int failed; } s_look;
 /* for resolve_d3d12.h: which targets hold the scene, and how a value there is shown: (value - [0]) * [1] */
@@ -21,7 +21,29 @@ static void look_pipeline(u32 h, const char* ps, const rsx_be_render_state* rs, 
     if (!h || h > ENG_MAX_PIPES) return;
     LookPipe* p = &s_look_pipe[h - 1];
     p->fmt = (u16)fmt; p->fp16 = rs->rt_fp16 != 0;
+    p->effect = rs->blend_enable && rs->depth_test && !rs->depth_write && rs->alpha_test_enable && !rs->cull_enable;
     p->kind = strstr(ps, "= gi_scene(input)") ? LOOK_SOLID : strstr(ps, "= gi_grade(input)") ? LOOK_GRADE : strstr(ps, "= gi_dof(input)") ? LOOK_FOCUS : LOOK_OTHER;
+}
+/* Smoke, flames, beams and hot air need no samples of their own: they are soft, and each layer of them was mixed into all four
+ * or eight. The game draws them last, after everything solid, the lamps, the sky and the glass: from the first of them on the
+ * scene is put together and drawn on with one sample a pixel, until it is cleared. Once in a picture; should something else
+ * come after them, the rest of that picture goes as before. s_effects, by target: 0 not yet, 1 now, 2 no more. U0081_EFFECTS_AA=1: all as before. */
+static u8 s_effects[ENG_MAX_OBJECTS];
+/* The scene's target is cleared. U0081_EFFECTS_TURNS=1: the old way and the new take turns of 20 seconds, to be measured in one run. */
+static void look_effects_over(u32 i)
+{
+    static int turns = -1; static int was = -1; int old = 0;
+    if (turns < 0) { const char* e = getenv("U0081_EFFECTS_TURNS"); turns = e && *e == '1'; }
+    if (turns && s_look_scene[i]) { old = (int)(GetTickCount64() / 20000 & 1); if (old != was) { was = old; fprintf(stderr, "[effects] from now on %s\n", old ? "every sample, as before" : "one sample a pixel"); } }
+    s_effects[i] = old ? 2 : 0;
+}
+static int look_effect(u32 rt, u32 pipeline, u32 cls)
+{
+    static int off = -1; if (off < 0) { const char* e = getenv("U0081_EFFECTS_AA"); off = e && *e == '1'; }
+    if (off || !rt || rt > ENG_MAX_OBJECTS || !s_look_scene[rt - 1] || !pipeline || pipeline > ENG_MAX_PIPES || s_effects[rt - 1] == 2) return 0;
+    if (s_look_pipe[pipeline - 1].effect || cls == (RSX_BE_DRAW_QUAD | RSX_BE_DRAW_NO_DEPTH)) { s_effects[rt - 1] = 1; return 1; }      /* (the second: what the game drew small, laid over the scene) */
+    if (s_effects[rt - 1] == 1) { if (cls & RSX_BE_DRAW_NO_DEPTH) return 1; s_effects[rt - 1] = 2; }
+    return 0;
 }
 static void look_depth_cleared(u32 depth, u32 flags) { if ((flags & RSX_BE_CLEAR_DEPTH) && depth == s_look.depth) s_look.done = 0; if ((flags & RSX_BE_CLEAR_DEPTH) && depth == s_sun.depth) sun_frame(); }
 

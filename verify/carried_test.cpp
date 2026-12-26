@@ -12,5 +12,10 @@ int main() {
     float a[16], b[16]; seen(0.3f, 10, a); seen(0.3f, 10, b); check("a thing in the scene, the camera still", same_on_screen(a, b));
     seen(0.3005f, 10, b); check("not when the camera turned by 0.03 degrees", !same_on_screen(a, b)); seen(0.3f, 10.2f, b); check("nor when it moved a little", !same_on_screen(a, b));
     b[3] = NAN; check("nor what is no number", !same_on_screen(a, b));
+    // the sheet of haze: hung 2 before the camera, which flies ahead by `z` a frame (columns: x, y, depth, distance)
+    const auto flying = [](float z, float* m) { const float w[16] = {1, 0, 0, 0, 0, 1.73f, 0, 0, 0, 0, 1, 1, 0, 0, -z, -z}; std::memcpy(m, w, 64); };
+    const auto hung = [](float z, float half, float* v) { const float w[12] = {-half, -half, z, half, -half, z, half, half, z, -half, half, z}; std::memcpy(v, w, 48); };
+    float v[12], w[12]; flying(100, a); flying(88, b); hung(102, 3, v); hung(90, 3, w); check("the haze before the camera, at 12 a frame", sheet_on_screen(a, v, b, w, 4, 3));
+    hung(102, 3, w); check("not a sheet that stands in the scene", !sheet_on_screen(a, v, b, w, 4, 3)); hung(102, 0.4f, v); hung(90, 0.4f, w); check("nor a puff that keeps ahead", !sheet_on_screen(a, v, b, w, 4, 3));
     std::printf(bad ? "%d wrong\n" : "all right\n", bad); return bad != 0;
 }

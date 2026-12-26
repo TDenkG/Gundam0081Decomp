@@ -25,7 +25,7 @@ def play_bat(j):
     """The same start for people without the launcher, made from recomplauncher.json so the two can't differ."""
     def fill(v, game):
         return v.replace("{input:game}", game).replace("{input:update}", "!UPDATE!").replace("{data}", "%DATA%").replace("{install}", "%ROOT%").replace("/", "\\") if "{" in v else v
-    env = ["set \"%s=%s\"" % (k, fill(v, "!GAME!")) for k, v in j["start"]["env"].items() if k != "U0081_LAUNCHER"]
+    env = ["set \"%s=%s\"" % (k, fill(v, "!GAME!")) for k, v in j["start"]["env"].items()]
     prep = " ".join('"%s"' % fill(a, "!GAME!") for a in j["prepare"]["args"])
     start = " ".join('"%s"' % fill(a, "!GAME!") for a in j["start"]["args"])
     exe = j["start"]["program"][0]
@@ -68,8 +68,12 @@ def main():
 
     manifest = json.load(open(os.path.join(REPO, "recomplauncher.json"), encoding="utf-8"))
     files = {"GundamSenki0081.exe": exe, "recomplauncher.json": os.path.join(REPO, "recomplauncher.json"), "LICENSE.txt": os.path.join(REPO, "LICENSE"), "README.md": os.path.join(REPO, "README.md")}
-    for n in ("SDL3.dll", "avcodec-62.dll", "avutil-60.dll", "swresample-6.dll"):
+    for n in ("SDL3.dll", "avcodec-62.dll", "avutil-60.dll", "swresample-6.dll", "steam_link.exe"):
         files[n] = one(os.path.join(built, n))
+    # online play: the game looks for these beside itself first
+    for n in ("psnr.exe", "steam_api64.dll"):
+        files[n] = one(os.path.join(decomp, "lan", n))
+    files["licenses/psnr.txt"] = one(os.path.join(decomp, "server", "LICENSE.txt"))
     tk = os.path.join(recomp, "ps3recomp-ce")
     files["licenses/ps3recomp-ce.txt"] = one(os.path.join(tk, "LICENSE"))
     files["licenses/atrac-decoder-LGPL-2.1.txt"] = one(os.path.join(tk, "third_party", "at3_standalone", "COPYING.LGPLv2.1"))

@@ -19,6 +19,8 @@
 // to the next frame, so the game keeps exact real time over any stretch.
 // U0081_STEADY_CLOCK=0 turns this off (the original behaviour, bit for bit).
 #include "u0081/guest.h"
+#include "u0081/port/frame_steps.h"
+#include "u0081/port/lan_motion.h"
 #include "u0081/port/track.h"
 #include <algorithm>
 #include <cmath>
@@ -46,27 +48,10 @@ struct Tally {
 
 struct Clock {
     uint64_t last = 0;             // ticks at the previous frame's end
-    double carry = 0;              // real time not given to the game yet, in units
-    int usual = 1;                 // the last frame's whole units
+    port::FrameSteps give;         // what the game is given of it (frame_steps.h)
     float total_orig = 0;          // the original's running total, for the comparison
     Tally now, orig; double real = 0, sec = 0;
 } g;
-
-// The whole number of units for a frame of `units` real length.
-int whole_units(double units) {
-    g.carry += units;
-    if (!(std::fabs(g.carry) < 100000.0)) g.carry = g.usual;      // nonsense in: start afresh
-    // stay with the usual length while the carried time is within 3/4 of it, so
-    // wobble never tips it; otherwise the nearest whole number
-    int n = std::fabs(g.carry - g.usual) < 0.75 ? g.usual : int(std::floor(g.carry + 0.5));
-    // with pictures drawn between the frames (smooth.cpp) an uneven step shows more: one
-    // each frame, until it is nearly two behind, and then one extra at a time
-    if (u0081_smooth_rate() > 0 && g.carry > -0.75) n = g.usual >= 2 && std::fabs(g.carry - g.usual - 0.25) < 1.0 ? g.usual : g.carry < 2.75 ? 1 : std::min(int(g.carry), std::max(2, g.usual + 1));
-    if (n < 0) n = 0;
-    g.carry -= n;
-    if (n >= 1 && n <= 4) g.usual = n;
-    return n;
-}
 
 void report(double units, float span, double given, uint64_t ticks) {
     if (!std::isfinite(span) || !std::isfinite(given) || !std::isfinite(g.total_orig + span)) { g.total_orig = 0; return; }
@@ -90,6 +75,7 @@ void report(double units, float span, double given, uint64_t ticks) {
 // 0x38D9EC. Ends the frame: works out its length and adds it to the total.
 void App_EndFrameTime(uint32_t app) {
     port::track_frame();                                             // everything is where this frame's picture has it
+    port::lan_view_frame(); port::lan_motion_frame();
     const int32_t mode = int32_t(rd32(app + 0x2C));
     if (mode == 0) {
         const float span = rdf(app + 0xA0) - rdf(app + 0x94);          // the original's length
@@ -100,8 +86,8 @@ void App_EndFrameTime(uint32_t app) {
         if (steady_on()) {
             // far longer than the frame itself: the loop wasn't running (loading,
             // a pause), and the original doesn't count that time either
-            if (first || units > double(span) + 6.0) { g.carry = 0; len = std::floor(span + 0.5f); if (len < 0) len = 0; }
-            else len = float(whole_units(units));
+            if (first || units > double(span) + 6.0) { g.give.carry = 0; len = std::floor(span + 0.5f); if (len < 0) len = 0; }
+            else len = float(g.give.next(units, u0081_smooth_rate() > 0));
         }
         if (!first) report(units, span, double(len), t);
         wrf(app + 0x28, len);

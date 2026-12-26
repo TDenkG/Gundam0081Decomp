@@ -18,7 +18,10 @@ import setup as toolkit_setup
 DEV = os.path.dirname(REPO)
 DECOMP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(DEV, ".Actual 0081 Decomp")
 RECOMP = sys.argv[2] if len(sys.argv) > 2 else os.path.join(DEV, "0081 Battlefield Record")
-CODE = (".c", ".cpp", ".h", ".inc", ".py", ".sh", ".txt", ".md", ".csv", ".cmake")
+CODE = (".c", ".cpp", ".h", ".inc", ".py", ".sh", ".txt", ".md", ".csv", ".cmake", ".go", ".mod")
+FOLDERS = ("src", "include", "tools", "verify", "docs", "steam", "server")      # of the decomp; anything new there is named by new_folders()
+NOT_SOURCE = {"build", "external", "gamedata", "ghidra", "hdtex", "lan", "package", "package_files", "saves", "saves_second", "shader_cache",
+              "shader_cache_second", "spu_miss", "translation"}
 PROJECT = ["CMakeLists.txt", "config.toml", "guest_arena.h", "hdtex.cpp", "hdtex_build.py", "hdtex_dxt.py", "hdtex_extract.py", "hdtex_inventory.py",
            "launcher.cpp", "lift_102.py", "main.cpp", "port_extension.cpp", "port_extension.h", "recompiled102_manifest.json", "stubs.cpp", "translation.cpp",
            os.path.join("cmake", "PortExtensions.cmake")]
@@ -42,6 +45,14 @@ def tree(src, dst, exts):
             else:
                 notes.append("left out: " + os.path.relpath(os.path.join(d, f), os.path.dirname(src)))
     print("  %4d files  %s" % (n, os.path.relpath(dst, REPO)))
+
+
+def new_folders():
+    """A folder this script doesn't know could be source that people need, or something that must stay here. It is never copied, only named."""
+    for d in sorted(os.listdir(DECOMP)):
+        if os.path.isdir(os.path.join(DECOMP, d)) and d not in FOLDERS and d not in NOT_SOURCE and not d.startswith("."):
+            print("  NOTE: new folder in the decomp, left out: %s. If it is source, add it to FOLDERS in publish\\collect_source.py." % d)
+            notes.append("new folder, left out: " + d)
 
 
 def japanese(text):
@@ -159,9 +170,11 @@ def check():
         fixed = re.sub(r"(?i)[A-Z]:([\\/]+)Users\1[^\\/\s\"'<>|]+", "<home>", text)
         if n != "publish/collect_source.py":
             fixed = re.sub(r"(?i)[A-Z]:[\\/]+EMULATOR[^\"'\r\n]*", "<your dump>", fixed)
+        if len(user) > 3:
+            fixed = re.sub(r"(?i)\b%s\b" % re.escape(user), "player", fixed)
         if fixed != text:
             open(p, "w", encoding="utf-8", newline="").write(fixed)
-            notes.append("a path of this PC taken out of " + n)
+            notes.append("your Windows user name or a path of this PC taken out of " + n)
             text = fixed
         if len(user) > 3 and re.search(r"(?i)\b%s\b" % re.escape(user), text):
             problems.append("%s: has your Windows user name in it" % n)
@@ -179,7 +192,7 @@ def main():
     release_mode = os.path.join(REPO, "src", "port", "release_mode.cpp")
     kept = open(release_mode, "rb").read() if os.path.exists(release_mode) else None
     print("Copying:")
-    for name in ("src", "include", "tools", "verify", "docs"):
+    for name in FOLDERS:
         tree(os.path.join(DECOMP, name), os.path.join(REPO, name), CODE)
     if kept is not None and not os.path.exists(release_mode):
         open(release_mode, "wb").write(kept)
@@ -192,6 +205,7 @@ def main():
     print("  %4d files  recomp/project" % len(PROJECT))
     translation()
     toolkit_patch()
+    new_folders()
     print("Checking:")
     check()
     open(os.path.join(HERE, "collect_report.txt"), "w", encoding="utf-8").write("\n".join(["PROBLEMS: %d" % len(problems), *problems, "", "NOTES", *notes, ""]))

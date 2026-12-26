@@ -179,7 +179,7 @@ int32_t Auto_008930C4(uint64_t param_1, uint32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_008935B4(int32_t param_1, int32_t param_2, uint32_t param_3, uint32_t param_4)
+int32_t Auto_008935B4(int32_t param_1, int32_t param_2, uint32_t param_3, uint32_t param_4)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -288,7 +288,7 @@ int32_t Auto_00894A40(int32_t param_1, uint32_t param_2, uint32_t param_3)
 }
 }
 
-int32_t Auto_008952D4()
+uint32_t Auto_008952D4()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -310,7 +310,7 @@ uint32_t Auto_00895300()
 }
 }
 
-int32_t Auto_00895328()
+uint32_t Auto_00895328()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -335,7 +335,7 @@ uint64_t Auto_008957AC()
 }
 }
 
-int32_t Auto_00897B74(int32_t param_1)
+uint32_t Auto_00897B74(int32_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -361,7 +361,7 @@ int32_t Auto_00897B74(int32_t param_1)
 }
 }
 
-uint32_t Auto_00897DE8(int32_t param_1, uint32_t param_2, uint32_t param_3)
+int32_t Auto_00897DE8(int32_t param_1, uint32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -1256,7 +1256,7 @@ void Auto_008AF940(uint64_t param_1)
 }
 }
 
-uint32_t Auto_008AFF98(uint64_t param_1, uint32_t param_2)
+int32_t Auto_008AFF98(uint64_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -1283,7 +1283,7 @@ uint32_t Auto_008B0598(uint32_t param_1, uint32_t param_2)
 }
 }
 
-uint32_t Auto_008B0D20(uint64_t param_1, uint32_t param_2, uint32_t param_3)
+int32_t Auto_008B0D20(uint64_t param_1, uint32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xA0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -1296,7 +1296,7 @@ uint32_t Auto_008B0D20(uint64_t param_1, uint32_t param_2, uint32_t param_3)
 }
 }
 
-uint32_t Auto_008B0D94(uint64_t param_1, uint32_t param_2)
+int32_t Auto_008B0D94(uint64_t param_1, uint32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -1309,7 +1309,7 @@ uint32_t Auto_008B0D94(uint64_t param_1, uint32_t param_2)
 }
 }
 
-uint32_t Auto_008B0DFC(uint64_t param_1)
+int32_t Auto_008B0DFC(uint64_t param_1)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -1322,7 +1322,7 @@ uint32_t Auto_008B0DFC(uint64_t param_1)
 }
 }
 
-uint32_t Auto_008B10D0()
+int32_t Auto_008B10D0()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -1702,7 +1702,7 @@ uint32_t Auto_008B53BC(uint32_t param_1, uint32_t param_2, uint32_t param_3)
 }
 }
 
-int32_t Auto_008B5440(int32_t param_1, uint64_t param_2)
+uint32_t Auto_008B5440(int32_t param_1, uint64_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0xA0u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -1726,7 +1726,7 @@ int32_t Auto_008B5440(int32_t param_1, uint64_t param_2)
 }
 }
 
-uint32_t Auto_008B5884(uint32_t param_1, uint32_t param_2, uint32_t param_3)
+int32_t Auto_008B5884(uint32_t param_1, uint32_t param_2, uint32_t param_3)
 {
     ppu_context* const c_ = g_ctx;
     const uint32_t sp_ = uint32_t(c_->gpr[1]); (void)sp_;
@@ -2453,7 +2453,7 @@ uint32_t Auto_008C92E0(uint32_t param_1, int32_t param_2, uint32_t param_3)
 }
 }
 
-uint16_t Auto_008C93F8()
+int16_t Auto_008C93F8()
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x70u); const uint32_t sp_ = f_.old_sp; (void)sp_;
@@ -3587,7 +3587,7 @@ LAB_008e9448:;
 }
 }
 
-int32_t Auto_008E9514(int32_t param_1, int32_t param_2)
+uint32_t Auto_008E9514(int32_t param_1, int32_t param_2)
 {
     ppu_context* const c_ = g_ctx;
     AFrame f_(c_, 0x80u); const uint32_t sp_ = f_.old_sp; (void)sp_;

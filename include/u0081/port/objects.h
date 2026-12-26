@@ -14,10 +14,11 @@ struct Object {
     uint32_t where = 0;              // its place in the scene's list: view (12 bits), pass (3), list (3), number (14)
     uint32_t own = 0;                // the port's own list that is drawn right after it (own_scene.h), or 0
 };
-void objects_want(bool yes);                                         // the setting: pair by the list
+void objects_want(bool yes);                                         // for the tests: pair by the list (always, in the game)
 bool objects_wanted();
 bool objects_on();                                                   // is anybody asking? (either thread)
 void objects_note(uint32_t from, uint32_t to, const Object& o);      // the game's drawing thread
+uint32_t commands_at();                                              // the reading thread: where in the game's memory the command it is at comes from, or 0
 Object object_now();                                                 // the reading thread, in the middle of a draw
 void object_drawn(const Object& o, bool yes);                        // the same: the port draws this itself just now; false: no more
 bool own_wanted();                                                   // own_scene.cpp: does the port draw shadows' casters itself?

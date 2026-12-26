@@ -28,6 +28,47 @@ generated code, SPU code and data.
    how many calls of each decompiled function were checked in game, and whether
    any result differed from the original code.
 
+## A copy for your own laptop
+
+**`9 - make package for my laptop.bat`** makes `package\Gundam 0081 Decomp (mine)\`, a folder that runs by itself with its `Play.bat`
+(`package_files\`): the program, your disc dump, update data, DLC with its licences, translation, HD textures and saves. It is for your
+own PCs only, not for sharing, and `package\` doesn't go on GitHub.
+
+## Playing over LAN
+
+The startup window has a **LAN play** window beside it: Off, Host, Join or Steam, your name, your address to give away,
+and the host's address to type in. Pressing Play checks everything first and says what is wrong if something is. Then, in
+the game: FREE MISSION > ONLINE; the host makes a room, the others search for it. Over the internet, use **Steam** (below), or everyone
+joins the same Radmin VPN or Hamachi network first.
+
+- The host's game runs `lan\psnr.exe` (https://github.com/sp00nznet/psnr, MIT), which stands in for PSN, without a window; it
+  ends with the game. **All the players' traffic goes through it** (`PS3_NET_RELAY=1`; `tools/patch_port.py`, `np_psnr.c`), so
+  only that program has to get through a firewall, on the host's PC, port 36100. The window makes the Windows Firewall rule.
+- `src/port/lan_window.cpp` is the window and the checks. The choices are kept in `build\game\lan_settings.ini`; the server
+  writes `build\game\lan_server_log.txt`.
+- **`7 - second copy for LAN test.bat`** starts a second copy with its own saves, to try it on one PC.
+- `server/` is psnr with play among Steam friends added (`friends.go`, `-friends`). `lan\psnr.exe` is built from it. It can also run
+  as a server on the internet (`public.go`, `-public`), which the game no longer has an option for.
+- `verify/lan_test.sh` plays three players, each behind a firewall, with the real network code and server.
+- `src/port/lan_view.cpp` shows the others sooner than the game does (it always waits 0.13 s; now as long as the connection
+  needs), and stops a suit from running on for seconds when updates are late. `U0081_LAN_VIEW=0`: the original.
+- Online battles go at the frame rate chosen in the startup window. The game slows them down on purpose, to a frame every 3 ticks
+  of the screen (20 a second on the console); `App_SetRate` in `src/port/lan_view.cpp` leaves that out. `U0081_LAN_RATE=0`: the
+  original. `verify/lan_history_test.sh` checks the game's own record of where a suit was, at 30 and 60 and mixed.
+- **Steam** is for Steam friends: no host, VPN, address, router or firewall, and no server to rent. Everybody picks Steam and presses
+  Play, in any order. Each PC runs its own `lan\psnr.exe -friends` (`server/friends.go`) for the rooms made on it, and
+  `build\game\steam_link.exe` (`steam/steam_link.cpp`, started by `src/port/steam_side.cpp`) connects it to those of the Steam friends
+  who have the game open (`include/u0081/port/steam_tunnel.h`). The game's room search shows everybody's rooms as one list. Two
+  friends of whoever made a room can meet in it without being each other's friends. A room lasts as long as the PC it was made on;
+  others go on. Nobody is let in who isn't on one's friends list. It uses Steam's number for trying things, 480, so Steam says
+  "Spacewar"; friends are known by a word in their Steam status, not by that name, so the game can be started from a Steam library too; friends who are set to invisible there aren't seen. `lan\steam_api64.dll` is Valve's: it isn't part of this project's
+  source. `build\game\steam_log.txt` tells what happened. Tests: `server/friends_test.go`, `verify/steam_tunnel_test.sh` (real servers
+  and game network code, two rooms at once and a room of eight, with delay and loss), `verify/steam_api_check.cpp` (against Valve's
+  headers), `verify/fake_steam.cpp` (stands in for Steam, for the window and the helper together).
+- `lan_motion_<port>.bin` records how the suits move while playing online; `tools/lan_motion.py` reads it.
+- Players can run at different frame rates: online, the game goes by a clock the players share, and `src/port/frame_clock.cpp`
+  keeps each PC's right however long Windows has been running.
+
 ## How a decompiled function replaces a generated one
 
 ```cpp
@@ -89,6 +130,10 @@ Everything in `src/game/` and `src/auto/` behaves exactly like the original. `sr
   Windows has been running, then cuts it to whole steps, so at 60 fps the battle can advance 0 steps on one frame and 2 on
   the next. `set U0081_STEADY_CLOCK=0` before running gives the original back. `run_log.txt` gets a `[game clock]`
   report every 5 seconds comparing the two.
+- `ground_point.cpp`: the hot air and sand that go along with the player, evenly. Their place on the ground comes from a ray whose
+  answer is there a frame later, and the original leaves them where they were until then: still in one frame, two steps in the
+  next, at 30 fps as at 60, so the skyline shimmered while moving. `U0081_GROUND=0` gives the original back.
+  `verify/ground_point_test.sh` runs the game's own functions on a saved battle both ways.
 - Side-processor (SPU) programs: the 15 that cost most (`tools/spu_programs.txt`) go through `tools/spu_fast.py`, which
   puts their pieces together, keeps their registers in the PC's own and does their arithmetic with the PC's own
   instructions in a mode that gives the PS3's bits (`include/u0081/port/sf_float.h`, `sf_shuffle.h`). Same results:
@@ -105,7 +150,7 @@ Everything in `src/game/` and `src/auto/` behaves exactly like the original. `sr
   only works from the start. **F2**, Secondary Options (`src/port/options_window.cpp`): the FOV (86 as the original, up to 110), the
   stage's colour filter. **-**: the debug window (below). The window beside the startup window, or "Keys..." in
   Main Options, changes these keys (`src/port/keys.cpp`). Kept in `decomp_settings.ini` and `launcher_settings.ini` beside the .exe. Without these files everything starts as the original (720p, 30 frames, its own textures and
-  shadows, no added shadows or anti-aliasing), in a borderless window that fills the screen, with the new renderer. The
+  shadows, no added shadows or anti-aliasing), in a borderless window that fills the screen. The
   filter is a sheet hung in front of the camera; it is brought in as the view widens, so it always covers the screen. F9 no longer switches HD textures; Main Options does. Cutscenes and zoomed-in
   scopes keep their framing. Ultrawide does nothing on a 16:9 window. `verify/camera_test.sh` tests these.
 
@@ -319,10 +364,52 @@ frame's passes), `shader_programs.py` (makes `src/render/programs.inc`). Checks:
   the card's memory held, and for a frame effects were gone or cut out, at the top or all over. What comes into use is now kept just
   before the game first draws on it (`about_to_draw`), and if there still is nothing to start from, the game's own frame is shown.
   To test such a thing here, fill the twins with junk first: a fresh one is all zeros and hides it.
+- The whole scene once more at half the size in a corner, while many effects are on (fixed 25 December): when the game goes over to the
+  small picture it tells the chip its place and rows first and its size last. Looked up in between, `eng_surface_get` made it at the size
+  of the one before, 1280x720, and kept it from then on, being the larger; the effects then filled a quarter of it. A picture wider than
+  its rows is no longer kept (`eng_wider_than_rows` in `tools/patch_port.py`); the log says `more than its rows ... hold` when it is
+  asked for, and from where. To see it in the replay, call `eng_current_surface()` when method 0x200 comes with 640 wide.
 - The game fades a scene in and out with a black box hung around the camera. Going by the camera's move the box was too far off to be
   the same as in the frame before, so while the camera turned it slid aside in the pictures between, and the lit hangar behind the main
   menu showed beside it (after a save is chosen). What is at the same place on the screen in both frames is now the same thing, however
   the camera moved (`carried.h`, `match_carried`). `verify/carried_test.cpp` checks it.
+- Speed at 4K with 8x (25 December): 10 ms of the graphics card a picture, 5.8 of them drawing on the scene. Smoke, beams and haze, which
+  come last and are soft, are now drawn with one sample a pixel (`look_effect` in `include/u0081/port/look_d3d12.h`; `U0081_EFFECTS_AA=1`: as
+  before; `U0081_EFFECTS_TURNS=1`: turns of 20 seconds): measured, 9.1 ms to 7.9. The passes in `6 - measure speed.bat`'s log say x1 for the
+  solid scene, x2 for effects, x3 for all else. When not all pictures between can be had there is now one halfway, 120 a second, before there are none, and
+  either way they are evenly apart; and one step down as soon as the game's own frames have to wait for the graphics card (`Share` in `src/port/smooth_plan.h`, `verify/smooth_plan_test.cpp`).
+- The surroundings that suits reflect, six pictures of 512x512, were drawn anew for every picture, though only the clouds in them move:
+  0.7 of 5 ms at 720p. Every fourth frame does (`eng_face_rests` in `tools/patch_port.py`). Only the Windows replay has that cube.
+- The haze is two sheets the game hangs right before the camera. Between frames cards were paired only if they had gone 4 units at most, so in
+  a charged lunge the sheets stayed ahead and the ground they no longer covered was black along the bottom (120/144/165 only). They are
+  known by their place on the screen now (`sheet_on_screen` in `carried.h`). To see such a thing in the replay without a recording of it: pair
+  a frame with the one 4 or 6 before it, as if that were the last one.
+- v104's step down never came: it took the wait for the graphics card for a running total, but it starts at nothing each frame. One halfway
+  is now given up only for a wait of 4 ms or more; at 56 frames of the game's own, 115 pictures look better than 60.
+- 540p (0.75x) in the resolution list, for weak graphics: 44% fewer pixels. Below 720p two things had to stay as at 720p: the game's shadow map
+  (with "Original" graphics it shrank along), and which of a texture's smaller copies is looked at: the menu's pattern of lines has a yellow
+  placeholder in them, which stood over the upper half as a grid. 720p stays the default. Checked at 0.75x: six recordings at original looks (five
+  battles, one menu), a second menu, max looks, 8x, changing to it and back while playing, the 640x360 effects, 272 pictures with in-between ones, the fast lunge.
+- Not worth it (25 December): drawing the solid scene nearest first. In seven recordings 6 to 30% of its shaded pixels end up hidden, 17% on
+  average, about 5% of a picture's cost.
+- Dragging the window or its border stopped the game, sound too, until the mouse was let go: Windows holds the thread that owns the
+  window, and that one also gives the game its 60 screen ticks a second. It goes on from inside the drag now (`main.cpp` in
+  `tools/patch_port.py`). Tested with a real drag: the longest pause was 4.5 s before and 0.02 s after.
+- Pushed all the way at a slant, the left stick made suits walk: the toolkit's dead zone on each axis came on top of the game's own, and 65 to 80%
+  of a push were left. `src/port/stick.cpp` undoes the toolkit's, for aiming with the right one too (`verify/stick_test.cpp`).
+- Smoke, flames, beams, explosions and hot air are sorted, lit and placed by the port (`src/game/effects.cpp`, tested by
+  `verify/effects_test.sh`), and in the pictures between the game's frames each keeps to itself (`include/u0081/port/effects.h`).
+- Writing, subtitles, menus and the full-screen steps (glow, lens, tint) are drawn by the port (`src/port/sprite_layer.cpp`,
+  docs/renderer.md, stage 5).
+- Before each frame the game's main thread waits for the screen's tick by looking at a count every 0.1 ms (`0x80DF28`). Windows can't sleep that
+  short, so it ran on the spot: 87% of a core, of which 35 were work. `src/port/rest.cpp` lets it sleep until a tick is due, and deliver it itself
+  as before. Measured on 26 December, both ways in one run: 86% busy to 53 at max settings, 93 to 70 at 720p and 30 frames a second, frame
+  times the same. Another one follows in `0x80E290` at 30 frames a second, half a core by
+  itself; it rests too (93% to about 17). The one before it, for the last picture to be shown, must not: 57.9 frames a second for 59.8 (v111). `U0081_REST=0`: as before. `6 - measure speed.bat` lets both take turns of 20 seconds and writes `[rest]` and `[short waits]` lines.
+  (v107 and v108 did this for another wait, `0x88AC60`, which only comes while the game starts: the log's first 60 waits are no guide to a battle.)
+- After a change of resolution while playing, suits' shadows were small and off their place, with the game's blocky one beside them (fixed
+  25 December): `eng_rescale` made the port's own shadow map larger too, and only part of it was drawn on. A target with `gw = gh = 0` is
+  left alone. `LIVE=6:RSX_SCALE=1.5` in the replay changes it on the way; the picture has to be the same as when started at that size.
 - Suit shadows find the camera from the first solid thing with a place. What bends keeps the camera itself in those rows; when it was
   drawn first, all suit shadows fell wrong (fixed 24 December, `sun_place` in `include/u0081/port/sun_d3d12.h`).
 - One slow picture (100 ms, held up by something else) used to keep the pictures between frames away for seconds; `Cost` in

@@ -184,6 +184,9 @@ static void sun_open(void)
     if (!s_sun.map) {
         s_sun.map = s_sun.failed ? 0 : eng_depth_target_create_host(SUN_SIZE * 2, SUN_SIZE, SUN_SIZE * 2, SUN_SIZE);
         if (!s_sun.map) { if (!s_sun.failed) fprintf(stderr, "[sun] no room for the suits' shadow map\n"); s_sun.failed = 1; s_sun.phase = 2; return; }
+        /* One size whatever the resolution: without a size of the game's, eng_rescale leaves it alone. It made the map again larger, only a
+         * part of it was drawn on, and after a change of resolution while playing every suit's shadow came out small and off its place. */
+        s_obj[s_sun.map - 1].gw = s_obj[s_sun.map - 1].gh = 0;
         rsx_be_sampler_desc d; memset(&d, 0, sizeof d); d.wrap_s = d.wrap_t = d.wrap_r = 3;      /* to the edge */
         s_sun.samp = eng_sampler_slot(&d, 0);
     }

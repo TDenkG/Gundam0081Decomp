@@ -1,6 +1,6 @@
 """A side-processor (SPU) program's translated C, written so that the compiler can optimise it.
 
-    spu_fast.py SPU_RECOMP_C OUT_C HOT_TXT [--pc-floats]
+    spu_fast.py SPU_RECOMP_C OUT_C HOT_TXT [--pc-floats] [--own ADDRESS=NAME]
 
 The translation keeps the program's 128 registers in memory (ctx->gpr) and cuts the
 program into hundreds of small functions. A compiler has to assume that every write to
@@ -22,6 +22,9 @@ Here the same statements are put together again:
   - its floating point is done in the PC's own instructions, in a mode in which they give the
     PS3's bits (include/u0081/port/sf_float.h). With --pc-floats (the sound mixer, as the
     recomp has it) they round as a PC does.
+
+--own: the function at ADDRESS first asks the port's `int NAME(spu_context*)`; if that
+answers 1 it has done the function's work, and its answer is in register 3.
 
 Nothing about what the program computes is touched: verify/spu_fast_test.c compares.
 Only the statements known below are accepted; anything else stops it."""
@@ -59,6 +62,9 @@ def rewrite(s, names, pc_floats):
 
 def main():
     src, out, hot = sys.argv[1:4]; pc_floats = '--pc-floats' in sys.argv
+    own = {}
+    for k, a in enumerate(sys.argv):
+        if a == '--own': at, name = sys.argv[k + 1].split('='); own[int(at, 16)] = name
     head, funcs, tail = read(src)
     stubs = '\n'.join(tail)
     for m in re.finditer(r'void (\w+)\(spu_context\* ctx\) \{\n(.*?)\n\}', stubs, re.S):
@@ -163,6 +169,9 @@ SF_D1(frds) SF_D2(dfa) SF_D2(dfs) SF_D2(dfm) SF_D3(dfma) SF_D3(dfms) SF_D3(dfnms
 #define SF_RET_REG(ctx, n) do { (ctx)->pc = R[n]._u32[0]; if ((ctx)->host_depth == 0) SPU_TRAMPOLINE_FN(ctx) = spu_indirect_branch; return; } while (0)
 ''')
     for n, a, b in funcs: p(f'SF_ONE {n}_f(SF_ARGS);')
+    for a, name in own.items():
+        if a not in [f[1] for f in funcs if names[f[0]] in called]: sys.exit(f'spu_fast: nothing is called at {a:X}')
+        p(f'extern int {name}(spu_context*);\nSF_CALL int sf_own_{a:X}(spu_context* ctx) {{ SF_OUT(); const int r = {name}(ctx); SF_IN(); return r; }}')
     together = 0
     for i, (n, a, b) in enumerate(funcs):
         inside = [i]
@@ -181,6 +190,7 @@ SF_D1(frds) SF_D2(dfa) SF_D2(dfs) SF_D2(dfm) SF_D3(dfma) SF_D3(dfms) SF_D3(dfnms
             if i in seen: inside = sorted(seen | {i})
         together += len(inside) > 1
         p(f'\nSF_ONE {n}_f(SF_ARGS) {{'); p('    SF_SHOW();')
+        if a in own: p(f'    if (sf_own_{a:X}(ctx)) SF_RET(ctx);')
         order = [i] + [t for t in inside if t != i]
         for k, t in enumerate(order):
             if len(order) > 1: p(f'P_{funcs[t][1]:X}: __attribute__((unused));')

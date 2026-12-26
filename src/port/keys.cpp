@@ -143,6 +143,7 @@ void keys_dialog(void* over) {
 }
 // Beside the startup window, for as long as that is there (it goes with its owner).
 void keys_beside(void* owner) { g_beside = make(HWND(owner), true); if (g_beside) ShowWindow(g_beside, SW_SHOWNOACTIVATE); }
+void* keys_beside_window() { return g_beside && IsWindow(g_beside) ? g_beside : nullptr; }
 bool keys_beside_message(void* m) { return g_beside && IsWindow(g_beside) && handle(g_beside, *static_cast<MSG*>(m)); }
 #else
 bool key_valid(int) { return false; }

@@ -49,3 +49,8 @@ __pycache__/
 # English text in the game's own file format: for releases, not for the repository
 /translation/
 /publish/upload_list.txt
+# Playable copies: they hold a disc dump and DLC licences
+/package/
+/package_files/
+/lan/
+disc/

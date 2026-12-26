@@ -65,7 +65,6 @@
       "PS3RECOMP_DXBC_CACHE": "{data}/cache/shaders",
       "U0081_HDTEX_DIR": "{data}/hdtex",
       "U0081_LOG": "{data}/logs/game.log",
-      "U0081_LAUNCHER": "0",
       "DECOMP_VERIFY": "0",
       "PAD_ALWAYS_CHANGE": "1",
       "PAD_ASSIGN_AT_INIT": "1",
@@ -118,7 +117,7 @@
         "launcher/resolution": "1",
         "launcher/display": "borderless",
         "launcher/window": "1280x720",
-        "launcher/fps": "60",
+        "launcher/fps": "30",
         "launcher/textures": "0",
         "launcher/graphics": "low"
       }
@@ -139,8 +138,7 @@
         "distance": "1",
         "look": "0",
         "suit_shadows": "0",
-        "msaa": "0",
-        "renderer": "1"
+        "msaa": "0"
       }
     }
   ],
@@ -253,10 +251,16 @@
     {
       "id": "resolution",
       "label": "Resolution",
-      "help": "What the game draws at. 720p is the console's own.",
+      "help": "What the game draws at. 720p is the console's own; 540p is for weak graphics cards.",
       "in": "window",
       "group": "Picture",
       "choices": [
+        {
+          "label": "540p (faster)",
+          "set": {
+            "launcher/resolution": "0.75"
+          }
+        },
         {
           "label": "720p",
           "set": {

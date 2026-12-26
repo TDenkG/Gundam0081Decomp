@@ -52,7 +52,6 @@ constexpr Own kOwn[] = {
     { "Contact shadows:", kOptContact, 2, { { "Off", 0 }, { "On", 1 } } },
     { "Suit shadows:", kOptSuits, 2, { { "Off (original)", 0 }, { "On", 1 } } },
     { "Anti-aliasing:", kOptAA, 4, { { "Off (original)", 0 }, { "2x", 2 }, { "4x", 4 }, { "8x", 8 } } },
-    { "Renderer:", kOptRenderer, 2, { { "New", 1 }, { "Original", 0 } } },
 };
 constexpr int kOwns = int(std::size(kOwn));
 enum { ID_FIRST = 101, ID_OWN = ID_FIRST + int(kLaunch), ID_KEYLINE = ID_OWN + kOwns, ID_KEYS, ID_CLOSE, TIMER = 1 };
@@ -124,10 +123,10 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         int row = 0;
         for (int s = 0; s < kLaunch; ++s) { HWND c = add_choice(w, row++, kLaunchName[s], ID_FIRST + s); for (int i = 0; i < u0081_launch_count(s); ++i) SendMessageA(c, CB_ADDSTRING, 0, LPARAM(u0081_launch_label(s, i))); }
         for (int k = 0; k < kOwns; ++k) { HWND c = add_choice(w, row++, kOwn[k].name, ID_OWN + k); for (int i = 0; i < kOwn[k].n; ++i) SendMessageA(c, CB_ADDSTRING, 0, LPARAM(kOwn[k].list[i].label)); }
-        add(w, "STATIC", "A new resolution or display can take a moment.", 0, 16, 406, 350, 20, -1);
-        add(w, "STATIC", "", 0, 16, 428, 340, 20, ID_KEYLINE);
-        add(w, "BUTTON", "Keys...", BS_PUSHBUTTON | WS_TABSTOP, 16, 460, 90, 28, ID_KEYS);
-        add(w, "BUTTON", "Close", BS_PUSHBUTTON | WS_TABSTOP, 274, 460, 90, 28, ID_CLOSE);
+        add(w, "STATIC", "A new resolution or display can take a moment.", 0, 16, 374, 350, 20, -1);
+        add(w, "STATIC", "", 0, 16, 396, 340, 20, ID_KEYLINE);
+        add(w, "BUTTON", "Keys...", BS_PUSHBUTTON | WS_TABSTOP, 16, 428, 90, 28, ID_KEYS);
+        add(w, "BUTTON", "Close", BS_PUSHBUTTON | WS_TABSTOP, 274, 428, 90, 28, ID_CLOSE);
         SetTimer(w, TIMER, 15, nullptr);
         return 0; }
     case WM_TIMER:
@@ -155,7 +154,7 @@ void run() {
     c.hCursor = LoadCursorA(nullptr, MAKEINTRESOURCEA(32512)); c.hbrBackground = HBRUSH(COLOR_BTNFACE + 1);
     RegisterClassExA(&c);
     const DWORD style = WS_CAPTION | WS_SYSMENU | WS_POPUP, ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
-    RECT r{0, 0, px(380), px(502)}; AdjustWindowRectEx(&r, style, FALSE, ex);
+    RECT r{0, 0, px(380), px(470)}; AdjustWindowRectEx(&r, style, FALSE, ex);
     HWND w = CreateWindowExA(ex, c.lpszClassName, "Gundam Senki 0081 - Main Options", style, 0, 0, r.right - r.left, r.bottom - r.top, nullptr, nullptr, c.hInstance, nullptr);
     if (!w) { std::fprintf(stderr, "[settings] no window (error %lu)\n", GetLastError()); return; }
     std::fprintf(stderr, "[settings] ready: %s\n", key_name(kKeyMain).c_str());
