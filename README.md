@@ -6,7 +6,7 @@ A native Windows port of *Kidou Senshi Gundam Senki Record U.C. 0081* (*Mobile S
 
 The aim is a proper, modern PC version: a renderer of its own, improved performance, ultrawide availability, English text and subtitle translation, and readable code.
 
-[![Watch the gameplay video](https://img.youtube.com/vi/Va6aGxhO6sw/hqdefault.jpg)](https://www.youtube.com/watch?v=Va6aGxhO6sw)
+[![Watch the gameplay video](https://img.youtube.com/vi/mOpVrNrhCG0/hqdefault.jpg)]([(https://www.youtube.com/watch?v=mOpVrNrhCG0))
 
 *Click the picture to watch on YouTube. Work in progress.*
 
@@ -18,16 +18,16 @@ The aim is a proper, modern PC version: a renderer of its own, improved performa
 |---|---|
 | Game runs natively on Windows | Working |
 | Update 1.02 | Working |
-| 60, 120, 144 and 165 FPS | Working, being polished |
+| 60, 120, 144 and 165 FPS | Working |
 | Resolutions up to 4K with anti-aliasing | Working |
 | Ultrawide and field of view options | Working |
 | Longer draw and model detail distances | Working |
 | Suit shadows and contact shadows | Working |
 | English menus and dialogue | Working |
 | Decompilation | About 39% of functions replaced |
-| New PC renderer | Working, being polished |
-| Mod support | Planned |
-| Online play with Steam friends, and LAN | In testing |
+| New PC renderer | Working |
+| Mod support | Working, new MS added (check video) |
+| Online play with Steam friends, and LAN | Working |
 
 ### The decompilation
 
