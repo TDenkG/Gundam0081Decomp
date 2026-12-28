@@ -8,7 +8,11 @@ The aim is a proper, modern PC version: a renderer of its own, improved performa
 
 [![Watch the gameplay video](https://img.youtube.com/vi/mOpVrNrhCG0/hqdefault.jpg)](https://www.youtube.com/watch?v=mOpVrNrhCG0)
 
-*Click the picture to watch on YouTube.*
+The video below explains how to install the decomp.
+
+[![Watch the tutorial video](https://img.youtube.com/vi/2VxpvIzJHXk/hqdefault.jpg)](https://www.youtube.com/watch?v=2VxpvIzJHXk)
+
+*Click the pictures to watch on YouTube.*
 
 ## What you need
 
