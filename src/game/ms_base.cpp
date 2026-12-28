@@ -5,6 +5,7 @@
 // Each function does exactly what the original machine code does, including
 // its quirks (they are noted where they occur): callers may depend on them.
 #include "u0081/game/ms_base.h"
+#include "u0081/game/new_suits.h"
 
 namespace u0081 {
 
@@ -222,6 +223,131 @@ uint32_t MsBase_GetName(G<MsBaseTable> table, int32_t id) {
     return call<uint32_t>(0x0001EDD0, func_000570A8, rd32(kTextTablePtr), key);
 }
 
+// 0x24E44. A suit's code, as text. A mod's new suit has its own code and rows in the tables; where the game goes by the code
+// itself, for what only some suits do (0x19B98C, 0x1B0E84) or for the model in a cutscene (0x209C1C, 0x211500, 0x208CB0), it is
+// the suit it was made from.
+uint32_t MsBase_GetCode(int32_t suit) {
+    const uint32_t from = uint32_t(g_ctx->lr);
+    Frame f(0x70);
+    if (from == 0x0019B9ACu || from == 0x001B0EACu || from == 0x00209D80u || from == 0x002115A8u || from == 0x00208D0Cu) suit = suit_model(suit);
+    return MsBase_Find(g_msBaseTable(), suit).at(0x0C);
+}
+
+// 0x24D8C. The suit with this code, -1 for none. The original stops after 167; here it is as many as the table has.
+int32_t MsBase_FindByCode(uint32_t code) {
+    const G<MsBaseTable> table = g_msBaseTable(); const int32_t count = table->count;
+    for (int32_t i = 0; i < count; ++i) {
+        const G<MsBaseRecord> rec = MsBase_Find(table, i); if (!rec) continue;
+        for (uint32_t k = 0;; ++k) { const uint8_t a = rd8(code + k); if (a != rd8(rec.at(0x0C) + k)) break; if (!a) return rec->id; }
+    }
+    return -1;
+}
+
+// The weapons (weapon_base.prm): records of 200 bytes, the number first and the code at +0C.
+constexpr uint32_t kWeaponTablePtr = 0x014AD410, kWeaponNum = 0x00D8C888;            // (how many: 323 in the program itself, never set by the original; everything on weapons goes by it)
+static uint32_t weapon_find(int32_t id) {
+    const uint32_t table = rd32(kWeaponTablePtr); if (!table || id < 0) return 0;
+    const int32_t n = int32_t(rd32(table + 4)); const uint32_t first = rd32(table + 8);
+    if (id < n && int32_t(rd32(first + uint32_t(id) * 200)) == id) return first + uint32_t(id) * 200;
+    for (int32_t i = 0; i < n; ++i) if (int32_t(rd32(first + uint32_t(i) * 200)) == id) return first + uint32_t(i) * 200;
+    return 0;
+}
+// 0x23F04. Takes the table from a loaded parameter file; and how many there are, for all else that goes by the number (the table of models, 0x1D17E4, and the menus).
+void WeaponTable_Load(uint32_t self, uint32_t file) {
+    Frame f(0x90);
+    wr32(self + 4, call<uint32_t>(0x00023F2C, func_008D595C, file, int32_t(0)));
+    g_ctx->gpr[2] = kTOC;
+    wr32(self + 8, call<uint32_t>(0x00023F44, func_008D596C, file, int32_t(0), int32_t(0)));
+    g_ctx->gpr[2] = kTOC;
+    wr32(kWeaponNum, rd32(self + 4));
+}
+// 0x24D54. A weapon's code, as text. The names of its effects (muzzle flashes, charging) are made from it, so a mod's new weapon has the
+// code of the one it was made from; its own only for the table of models (0x1D1850), the menus' scripts (0x6FBC4), 0x20528 and what it
+// fires in a suit's motions (0x2E59C0: a row in the table of shots, which mods_add_shots gives it).
+uint32_t Weapon_GetCode(int32_t weapon) {
+    const uint32_t from = uint32_t(g_ctx->lr);
+    if (from != 0x001D1854u && from != 0x0006FBC8u && from != 0x00020540u && from != 0x002E59C4u) weapon = weapon_model(weapon);
+    return weapon_find(weapon) + 0x0C;
+}
+// 0x24C64. The weapon with this code, 0 for none. The original stops after 323; here it is as many as the table has.
+int32_t Weapon_FindByCode(uint32_t code) {
+    const uint32_t table = rd32(kWeaponTablePtr); if (!table) return 0;
+    const int32_t n = int32_t(rd32(table + 4)); const uint32_t first = rd32(table + 8);
+    for (int32_t i = 0; i < n; ++i) {
+        const uint32_t rec = first + uint32_t(i) * 200;
+        for (uint32_t k = 0;; ++k) { const uint8_t a = rd8(code + k); if (a != rd8(rec + 0x0C + k)) break; if (!a) return int32_t(rd32(rec)); }
+    }
+    return 0;
+}
+
+// 0x6E264. For the menus' scripts (SupplyGetNum): how many suits, weapons ... there are. The original's 167 suits and 322 weapons are in the code.
+void supply_get_num_original(ppu_context* c);
+int32_t Script_SupplyGetNum(uint32_t script) {
+    const uint64_t from = g_ctx->lr;
+    int32_t kind;
+    {
+        // The frame has to be there before the first call: the script library's entry points keep r2 at 0x28(r1), and without a
+        // frame of our own that is where the script engine keeps its own.
+        Frame f(0x90);
+        kind = int32_t(call<double>(0x0006E280, func_008D608C, script, int32_t(1)));
+        if (kind == 1) { call(0x0006E2F0, func_008D60AC, script, int32_t(rd32(kMsBaseNum))); g_ctx->gpr[2] = kTOC; return 1; }
+        if (kind >= 4 && kind <= 6) { call(0x0006E31C, func_008D60AC, script, int32_t(rd32(kWeaponNum)) - 1); g_ctx->gpr[2] = kTOC; return 1; }      // (without number 0, no weapon)
+        g_ctx->gpr[2] = kTOC;
+    }
+    g_ctx->gpr[3] = script; g_ctx->lr = from; supply_get_num_original(g_ctx);
+    return int32_t(g_ctx->gpr[3]);
+}
+
+// The menus' scripts on weapons (how many are owned, which numbers there are). The originals have 322 or 323 in them; the object with the
+// player's data has room for 512: how many are owned is a byte each at +8388 of the progress (the free mission object's +18).
+constexpr uint32_t kFreeMissionPtr = 0x014ACA40;
+static int32_t script_number(uint32_t script, int32_t which, uint32_t from) { return int32_t(call<double>(from, func_008D608C, script, which)); }
+static void script_answer(uint32_t script, double v, uint32_t from) { call(from, func_008D5F5C, script, v); g_ctx->gpr[2] = kTOC; }
+static bool own_weapon(int32_t id) { return id > 0 && id < int32_t(rd32(kWeaponNum)) && id < 512; }
+
+// 0x6E5B0 (CArmsSetNum): so many of a weapon are owned now, besides those that suits carry.
+int32_t Script_WeaponsSetNum(uint32_t script) {
+    Frame f(0xA0);
+    const int32_t id = script_number(script, 1, 0x0006E5CC), n = script_number(script, 2, 0x0006E5EC); g_ctx->gpr[2] = kTOC;
+    if (own_weapon(id)) call(0x0006E624, func_0001BB8C, rd32(kFreeMissionPtr) + 0x18, uint32_t(id), uint32_t(n) & 0xFF);
+    return 0;
+}
+// 0x6E7C4 (CArmsGetNum): those that no suit carries.
+int32_t Script_WeaponsGetNum(uint32_t script) {
+    Frame f(0xA0);
+    const int32_t id = script_number(script, 1, 0x0006E7E0); g_ctx->gpr[2] = kTOC;
+    script_answer(script, own_weapon(id) ? double(rd8(rd32(kFreeMissionPtr) + 0x18 + 0x8388 + uint32_t(id))) : 0.0, 0x0006E858);
+    return 1;
+}
+// 0x6E640 (CArmsGetNumAll): and with those the 256 owned suits carry: main weapon and second weapon (each may be there twice), shield.
+int32_t Script_WeaponsGetNumAll(uint32_t script) {
+    Frame f(0xB0);
+    const int32_t id = script_number(script, 1, 0x0006E664); int32_t n = 0; g_ctx->gpr[2] = kTOC;
+    if (own_weapon(id)) {
+        const uint32_t player = rd32(kFreeMissionPtr); n = rd8(player + 0x18 + 0x8388 + uint32_t(id));
+        for (uint32_t i = 0; i < 256; ++i) {
+            const uint32_t u = player + 0x2FA0 + i * 0x54;
+            if (int32_t(rd32(u + 0x14)) == id) n += rd8(u + 0x10) ? 2 : 1;
+            if (int32_t(rd32(u + 0x18)) == id) n += rd8(u + 0x11) ? 2 : 1;
+            if (int32_t(rd32(u + 0x1C)) == id) n += 1;
+        }
+    }
+    script_answer(script, double(n), 0x0006E7A0);
+    return 1;
+}
+// 0x6D8BC (GameIDGetBeginEnd): the first and the last number of a kind of thing. The weapons' (4 to 6) are as many as the table has.
+void id_begin_end_original(ppu_context* c);
+int32_t Script_IdBeginEnd(uint32_t script) {
+    const uint64_t from = g_ctx->lr;
+    {
+        Frame f(0x90);
+        const int32_t kind = script_number(script, 1, 0x0006D8D8); g_ctx->gpr[2] = kTOC;
+        if (kind >= 4 && kind <= 6) { script_answer(script, 1.0, 0x0006D970); script_answer(script, double(int32_t(rd32(kWeaponNum))), 0x0006D980); return 2; }
+    }
+    g_ctx->gpr[3] = script; g_ctx->lr = from; id_begin_end_original(g_ctx);
+    return int32_t(g_ctx->gpr[3]);
+}
+
 // ---------------------------------------------------------------------------
 // Loadouts (ms_wpn_set.prm)
 // ---------------------------------------------------------------------------
@@ -309,3 +435,15 @@ DECOMP_EXPORT(0001EF3C, WpnSetTable_Construct,    DECOMP_NONE)
 DECOMP_EXPORT(0001EF58, WpnSetTable_Construct,    DECOMP_NONE)
 DECOMP_EXPORT(0001EF74, WpnSet_Find,              DECOMP_PURE)
 DECOMP_EXPORT(0001EFF8, WpnSet_GetLoadout,        DECOMP_NONE)
+DECOMP_EXPORT(00024E44, MsBase_GetCode,           DECOMP_NONE)
+DECOMP_EXPORT(00024D8C, MsBase_FindByCode,        DECOMP_NONE)
+DECOMP_EXPORT(0006E264, Script_SupplyGetNum,      DECOMP_NONE)
+DECOMP_EXPORT(0006E5B0, Script_WeaponsSetNum,     DECOMP_NONE)
+DECOMP_EXPORT(0006E7C4, Script_WeaponsGetNum,     DECOMP_NONE)
+DECOMP_EXPORT(0006E640, Script_WeaponsGetNumAll,  DECOMP_NONE)
+DECOMP_EXPORT(0006D8BC, Script_IdBeginEnd,        DECOMP_NONE)
+namespace u0081 { void id_begin_end_original(ppu_context* c) { func_0006D8BC__lifted(c); } }
+DECOMP_EXPORT(00023F04, WeaponTable_Load,         DECOMP_NONE)
+DECOMP_EXPORT(00024D54, Weapon_GetCode,           DECOMP_NONE)
+DECOMP_EXPORT(00024C64, Weapon_FindByCode,        DECOMP_NONE)
+namespace u0081 { void supply_get_num_original(ppu_context* c) { func_0006E264__lifted(c); } }

@@ -328,7 +328,8 @@ bool usual_corners(const Memory& m, uint32_t format) { const uint32_t w = m.word
 const char* sheet(Drawer& d, const View& v, uint32_t p, Drawn how) {
     const Memory& m = d.m; const uint32_t flags = m.at[p + 0x8C], n = m.word(p + 0x70); uint32_t from = m.word(p + 0x74); if (!usual_corners(m, p + 0x60) || n > 0x10000) return "a sheet with other corners";
     Matrix s = m.matrix(p); if (flags & kTurnToCamera) if (const char* e = turn_to_camera(v, s)) return e;
-    const V colour = m.row(p + 0x40), clear = each<3>(colour), u = m.number(p + 0x50), w = m.number(p + 0x54);
+    V colour = m.row(p + 0x40); if (d.marks && d.marks->glow) { float at[4], c[4]; std::memcpy(at, &s.r[3], 16); std::memcpy(c, &colour, 16); d.marks->glow(from, at, c); std::memcpy(&colour, c, 16); }
+    const V clear = each<3>(colour), u = m.number(p + 0x50), w = m.number(p + 0x54);
     const uint32_t picture = picture_of(m, m.word(d.args + 0x2C) + how.look * kPicture, m.word(p + 0x78), m.half(p + 0x7C), m.half(p + 0x7E));
     d.begin((m.word(p + 0x68) & ~3u) | 0x80000000, how.program, how.look, how.mix, flags & 0x40, picture, false);
     for (uint32_t i = 0; i < n; ++i, from += 36) {

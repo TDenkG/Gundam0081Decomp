@@ -24,6 +24,8 @@ git fetch -q origin
 git rev-parse -q --verify origin/main >nul 2>nul && git reset -q --soft origin/main
 rem The README on GitHub is the one that counts: edit it there.
 git rev-parse -q --verify origin/main:README.md >nul 2>nul && git checkout -q origin/main -- README.md
+rem ... except once, when a new one is waiting here.
+if exist "publish\new README.md" copy /y "publish\new README.md" README.md >nul
 git add -A
 git diff --cached --name-status > publish\upload_list.txt
 echo.
@@ -36,6 +38,7 @@ if errorlevel 2 echo Nothing was uploaded.& pause & exit /b 0
 git diff --cached --quiet || git commit -q -m "Update the source"
 git push -u origin main
 if errorlevel 1 echo The upload didn't finish. The reason is above.& pause & exit /b 1
+if exist "publish\new README.md" del "publish\new README.md"
 echo.
 echo Done: https://github.com/TDenkG/Gundam0081Decomp
 pause

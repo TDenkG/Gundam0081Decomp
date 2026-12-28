@@ -19,6 +19,7 @@
 #include "recipe.h"
 #include "rows_camera.h"
 #include "scrolled_mesh.h"
+#include "picture_slide.h"
 #include "u0081/port/objects.h"
 #include "u0081/port/effects.h"
 #include "same_corners.h"
@@ -26,6 +27,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -43,7 +45,7 @@ enum Kind : uint8_t { kTargets, kPipeline, kVs, kPs, kTex, kVtex, kViewport, kSc
                       kClearColor, kClearDepth, kClearDepthRect, kClearColorRect, kDepthSnap, kDepthSnap8, kColorSnap, kCube, kView, kDepthBlit };
 struct Cmd { Kind kind; uint32_t a[7]; uint32_t at, bytes; };     // at/bytes: in the frame's data
 struct Draw {                                                      // what a draw is known by, and where its numbers are
-    uint64_t same, like, thing, recipe, model, code, reads, shape;                                  // with / without its vertex count; whatever is left over in the settings, and at any size of the picture it is drawn into; the model alone, whatever it is painted with
+    uint64_t same, like, thing, recipe, model, code, reads, pictures, shape;                                  // with / without its vertex count; whatever is left over in the settings, and at any size of the picture it is drawn into; the model alone, whatever it is painted with
     uint32_t shape_count, vs, vs_bytes, ps, ps_bytes, v, v_bytes, stride, count, bones, pass, pipe, unit, quad, at, ids = 0, card = 0; bool text, placed_; bool flat, placed, other_corners, rows, trees;
     u0081::port::Object object;                                      // what it is, by the game's own list (objects.h), if anybody asks
     int before = -1, guess = -1, camera = -1;                                   // the same draw in the older frame; or where it would have been, in g_guess; or, for trees, one that was seen by the same camera
@@ -59,10 +61,10 @@ struct Frame {
 };
 struct Target { bool depth; rsx_be_format fmt; uint32_t w, h, cls, twin = 0; uint32_t drawn = 0; uint32_t start = 0, started = 0, earlier = 0; bool touched = true, wanted = false; uint32_t want = 0, used = 0, since = 0; };          // wanted: the newest frame needs what was in it before; want: when one last did; used: when the game last drew on it, since: when it began to
 struct View { uint32_t target, remap, fmt; };
-struct Program { bool placed = false, rows = false, trees = false; uint32_t bones = 0; uint64_t code = 0, reads = 0, recipe = 0; uint32_t units = 0; bool covers[4] = {}, tests = false, sees_depth = false; uint32_t blocks = 0xFFFF; };       // blocks: which runs of 32 constants it reads (a table's: from its start on), as the engine works it out
+struct Program { bool placed = false, rows = false, trees = false; uint32_t bones = 0; uint64_t code = 0, reads = 0, recipe = 0, pictures = 0; uint32_t units = 0; bool covers[4] = {}, tests = false, sees_depth = false; uint32_t blocks = 0xFFFF; };       // blocks: which runs of 32 constants it reads (a table's: from its start on), as the engine works it out
 // rows: its matrix to the screen lies the other way round, a row to a constant; trees: each corner brings the matrix of its own tree along
 // covers: each target's pixel replaced, whatever was there (and if it isn't dropped); sees_depth: what is in the depth target decides something
-// placed: constants 256-259 are the object's matrix to the screen; bones: where its table of bone matrices starts; code: its text, whatever else the pipeline sets; reads: which of 256-319 it uses
+// placed: constants 256-259 are the object's matrix to the screen; bones: where its table of bone matrices starts; code: its text, whatever else the pipeline sets; reads: which of 256-319 it uses; pictures: where matrices for its pictures start (picture_slide.h)
 // recipe, units: what it is but for leftovers, and the pictures it looks at (recipe.h)
 extern "C" int g_rsx_capture_on; extern "C" void rsx_capture_method(u32 method, u32 arg);   // the frame recorder (toolkit)
 extern "C" void u0081_copy_target(u32 src, u32 dst);               // in the backend: one whole target onto another like it
@@ -123,7 +125,7 @@ u32 p_view(void* u, u32 s, u32 remap, u32 fmt) { const u32 r = R->surface_view(u
 u32 p_pipe_create(void* u, const char* vs, const char* ps, const rsx_be_render_state* rs, const rsx_vertex_layout_plan* l, u32 st, rsx_be_format f, u32 n) {
     const u32 r = R->pipeline_create(u, vs, ps, rs, l, st, f, n);
     if (r) {                                                         // how its vertex program places things
-        Program g; if (vs) { g.placed = std::strstr(vs, "vp_c[256]") && std::strstr(vs, "vp_c[259]"); g.rows = u0081::port::camera_in_rows(vs); g.trees = g.rows && u0081::port::matrix_in_corners(vs);
+        Program g; if (vs) { g.placed = std::strstr(vs, "vp_c[256]") && std::strstr(vs, "vp_c[259]"); g.rows = u0081::port::camera_in_rows(vs); g.trees = g.rows && u0081::port::matrix_in_corners(vs); g.pictures = u0081::port::picture_matrices(vs);
             u32 low = 512; for (const char* q = vs; (q = std::strstr(q, "vp_c[("));) { q += 6; low = std::min(low, u32(std::strtoul(q, nullptr, 10))); } if (low < 500) g.bones = low;
             g.code = 1469598103934665603ull; for (const char* q = vs; *q; ++q) g.code = (g.code ^ uint8_t(*q)) * 1099511628211ull;
             for (const char* q = vs; (q = std::strstr(q, "vp_c["));) { q += 5; if (*q < '0' || *q > '9') continue; const auto i = std::strtoul(q, nullptr, 10); if (i >= 256 && i < 320) g.reads |= 1ull << (i - 256); } }
@@ -146,7 +148,8 @@ void p_draw_class(void* u, u32 c) { g_draw_cls = c; rec(kClass).a[0] = c; R->dra
 u32 made(Kind k, u32 src, u32 r) { if (r) { Cmd& c = rec(k); c.a[0] = src; c.a[1] = r; g_made.try_emplace(r, 0); } return r; }
 u32 p_depth_snap(void* u, u32 d, u32 w, u32 h) { const u32 r = made(kDepthSnap, d, R->depth_snapshot(u, d, w, h)); if (r) { now().cmd.back().a[2] = w; now().cmd.back().a[3] = h; } return r; }
 u32 p_depth_snap8(void* u, u32 d, u32 w, u32 h) { const u32 r = made(kDepthSnap8, d, R->depth_snapshot_rgba8(u, d, w, h)); if (r) { now().cmd.back().a[2] = w; now().cmd.back().a[3] = h; } return r; }
-u32 p_color_snap(void* u, u32 s) { return made(kColorSnap, s, R->color_snapshot(u, s)); }
+extern "C" u32 g_rsx_snap_w, g_rsx_snap_h;                       // in the backend: only the top left of this size (tools/patch_port.py)
+u32 p_color_snap(void* u, u32 s) { const u32 r = made(kColorSnap, s, R->color_snapshot(u, s)); if (r) { now().cmd.back().a[2] = g_rsx_snap_w; now().cmd.back().a[3] = g_rsx_snap_h; } return r; }
 u32 p_cube(void* u, const u32 f[6], u32 cube) { const u32 r = R->cube_from_surfaces(u, f, cube); if (r) { Cmd& c = rec(kCube); std::memcpy(c.a, f, 24); c.a[6] = r; g_made.try_emplace(r, 0); } return r; }
 // What the game is about to draw on for the first time in this frame, when it has not drawn on it for a while or has only
 // just begun to: what is in it is kept now, for the pictures between, which start from it (find_wanted). What it uses all
@@ -205,7 +208,7 @@ void note(u32 count, u32 icount, rsx_topology top, u32 v, u32 vb, u32 stride) {
     const auto t = g_target.find(g_rt); uint64_t k = mix(mix(mix(g_pipe, g_tex_key), uint64_t(top)), t == g_target.end() ? 0 : uint64_t(t->second.w) << 32 | t->second.h);
     Draw d{}; d.like = k; d.same = mix(mix(k, count), icount); d.shape = mix(mix(mix(uint64_t(top), count), icount), t == g_target.end() ? 0 : uint64_t(t->second.w) << 32 | t->second.h); d.shape_count = icount; d.vs = g_vs; d.vs_bytes = g_vs_n; d.ps = g_ps; d.ps_bytes = g_ps_n; d.v = v; d.v_bytes = vb; d.stride = stride; d.count = count; d.flat = (g_draw_cls & RSX_BE_DRAW_NO_DEPTH) != 0;
     const Program& g = g_program[g_pipe]; d.placed = g.placed && !g.bones && g_vs_n >= 260 * 16; d.bones = g_vs_n >= (g.bones + 4) * 16 ? g.bones : 0;
-    d.model = 0; d.unit = d.quad = 0; d.pipe = g_pipe; d.rows = g.rows && !g.bones && g_vs_n >= 260 * 16; d.trees = d.rows && g.trees; d.code = g.code; d.reads = g.reads; d.pass = t == g_target.end() ? 0 : t->second.w << 16 | t->second.h;
+    d.model = 0; d.unit = d.quad = 0; d.pipe = g_pipe; d.rows = g.rows && !g.bones && g_vs_n >= 260 * 16; d.trees = d.rows && g.trees; d.code = g.code; d.reads = g.reads; d.pictures = g.pictures; d.pass = t == g_target.end() ? 0 : t->second.w << 16 | t->second.h;
     d.recipe = g.recipe; d.thing = mix(mix(g.recipe, uint64_t(top)), stride); for (u32 i = 0; i < RSX_BE_MAX_TEXTURES; ++i) if (g.units >> i & 1) d.thing = mix(d.thing, uint64_t(i) << 32 | g_tex_now[i]);
     d.at = d.flat ? 0 : place_of(now(), d); d.placed_ = d.at != 0; if (d.at) d.placed = true; else d.at = 256;
     d.object = u0081::port::object_now(); if (d.object.id && g_rsx_capture_on) for (u32 i = 0; i < 3; ++i) rsx_capture_method(u0081::port::kObjectMethod + i * 4, i == 0 ? u32(d.object.id) : i == 1 ? u32(d.object.id >> 32) : d.object.where);
@@ -915,7 +918,11 @@ extern "C" u32 u0081_smooth_draw(float t, int back) {
     // of a draw's 512 constants a program reads some thirty: only the runs it reads are copied or blended (the engine passes on no others)
     uint32_t cur_blocks = 0xFFFF; const auto runs = [&](uint32_t bytes, auto&& each) { if (bytes < 512 * 16) { each(0u, bytes / 4); return; } for (uint32_t b = 0; b < 16;) { if (!(cur_blocks >> b & 1)) { ++b; continue; } uint32_t e = b + 1; while (e < 16 && (cur_blocks >> e & 1)) ++e; each(b * 128, e * 128); b = e; } if (bytes > 512 * 16) each(512u * 4, bytes / 4); };
     const auto copied = [&](std::vector<float>& to, const float* from, uint32_t bytes) { if (to.size() != bytes / 4) to.resize(bytes / 4); runs(bytes, [&](uint32_t a, uint32_t b) { std::memcpy(to.data() + a, from + a, size_t(b - a) * 4); }); };
-    const auto blended = [&](std::vector<float>& to, const float* from, const float* with, uint32_t bytes, float at) { if (to.size() != bytes / 4) to.resize(bytes / 4); runs(bytes, [&](uint32_t a, uint32_t b) { lerp(to.data() + a, from + a, with + a, b - a, at); }); };
+    // The engine adds how the view lies on the picture (after the 512): that is never blended. With many effects the game draws them into ever less
+    // of a small picture, 640x360, 320x180 and so on, and the pictures between two such frames had them at 480x270 of it: the scene once more in a corner.
+    const auto as_now = [&](std::vector<float>& to, const float* now_, uint32_t bytes) { if (bytes > 512 * 16) std::memcpy(to.data() + 512 * 4, now_ + 512 * 4, bytes - 512 * 16); };
+    const auto blended = [&](std::vector<float>& to, const float* from, const float* with, uint32_t bytes, float at) { if (to.size() != bytes / 4) to.resize(bytes / 4); runs(bytes, [&](uint32_t a, uint32_t b) { lerp(to.data() + a, from + a, with + a, b - a, at); }); as_now(to, with, bytes); };
+    const auto resized = [&](const Draw& d, const Draw& q) { return d.vs_bytes == q.vs_bytes && d.vs_bytes > 512 * 16 && (std::fabs(constants(n, d, 512)[0] - constants(o, q, 512)[0]) > 1e-4f || std::fabs(constants(n, d, 512)[1] - constants(o, q, 512)[1]) > 1e-4f); };
     const auto F = [&](uint32_t at) { return reinterpret_cast<const float*>(n.data.data() + at); }; const auto O = [&](uint32_t at) { return reinterpret_cast<const float*>(o.data.data() + at); };
     for (const Cmd& c : n.cmd) switch (c.kind) {
     case kTargets: { cur_rt = c.a[0];  u32 s[4]; for (u32 i = 0; i < c.a[4] && i < 4; ++i) s[i] = twin_to_draw(c.a[i]); R->bind_targets(u, s, c.a[4], c.a[5] ? twin_to_draw(c.a[5]) : 0); break; }
@@ -936,10 +943,14 @@ extern "C" u32 u0081_smooth_draw(float t, int back) {
         const bool other = p && p->pipe != d.pipe && p->recipe != d.recipe;                  // the same model in another state: what the pixels are given may mean something else
         if (p && p->code != d.code && p->vs_bytes == cur_vs_n && cur_vs_n >= 304 * 16) {   // and with another program: only its place is blended
             copied(vs, F(cur_vs), cur_vs_n); const uint32_t from = d.bones ? d.bones : d.at, to = d.bones ? cur_vs_n / 16 : in_world(F(cur_vs) + from * 4) ? from + 8 : from + 4;
-            lerp(vs.data() + from * 4, O(p->vs) + from * 4, F(cur_vs) + from * 4, (std::min(to, cur_vs_n / 16) - from) * 4, t);
+            lerp(vs.data() + from * 4, O(p->vs) + from * 4, F(cur_vs) + from * 4, (std::min(to, cur_vs_n / 16) - from) * 4, t); as_now(vs, F(cur_vs), cur_vs_n);
             for (uint32_t i = 256, end = rows_end(d); i < end; ++i) if ((d.reads >> (i - 256) & 1) && (i < from || i >= to)) if (const auto e = g_rows.find(row_key(F(cur_vs) + i * 4)); e != g_rows.end() && e->second.votes > 2) lerp(vs.data() + i * 4, e->second.was, F(cur_vs) + i * 4, 4, t);
             R->bind_vs_constants(u, vs.data(), cur_vs_n);
         } else if (p && p->vs_bytes == cur_vs_n && !(off() & 1)) { blended(vs, O(p->vs), F(cur_vs), cur_vs_n, t);
+            // a number that has become another one: the one or the other, not half of each
+            for (uint64_t m = d.pictures; m; m &= m - 1) { const uint32_t at = 256 + uint32_t(std::countr_zero(m)); if (cur_vs_n < (at + 3) * 16) break; const float *a = O(p->vs) + at * 4, *b = F(cur_vs) + at * 4;
+                if (!std::memcmp(a, b, 48)) continue; const bool seen = c.kind == kDraw && d.v_bytes && d.count && d.stride >= 32 && d.v_bytes >= d.count * d.stride;
+                if (u0081::port::another_part(a, b, seen ? F(d.v) + d.stride / 4 - 4 : nullptr, d.count, d.stride / 4)) std::memcpy(vs.data() + at * 4, t < 0.5f ? a : b, 48); }
             R->bind_vs_constants(u, vs.data(), cur_vs_n); }
         else if (back && d.trees && d.camera >= 0 && !(off() & 1)) {       // all that these programs read is the camera's and the air's
             blended(vs, O(o.draw[size_t(d.camera)].vs), F(cur_vs), cur_vs_n, t); R->bind_vs_constants(u, vs.data(), cur_vs_n);
@@ -969,7 +980,7 @@ extern "C" u32 u0081_smooth_draw(float t, int back) {
                 for (size_t j = 0; j < d.bent->now.size(); ++j) if (u0081::port::joint_near(f, d.bent->now[j].data())) { float was[16]; std::memcpy(was, d.bent->was[j].data(), 64); for (int k = 3; k < 16; k += 4) was[k] = f[k]; lerp(vs.data() + i * 4, was, f, 16, t); break; } }
             R->bind_vs_constants(u, vs.data(), cur_vs_n);
         } else R->bind_vs_constants(u, F(cur_vs), cur_vs_n);
-        if (p && !other && p->ps_bytes == cur_ps_n && !(off() & 2)) { ps.resize(cur_ps_n / 4); lerp(ps.data(), O(p->ps), F(cur_ps), cur_ps_n / 4, t); R->bind_ps_constants(u, ps.data(), cur_ps_n); } else R->bind_ps_constants(u, F(cur_ps), cur_ps_n);
+        if (p && !other && p->ps_bytes == cur_ps_n && !(off() & 2) && !resized(d, *p)) { ps.resize(cur_ps_n / 4); lerp(ps.data(), O(p->ps), F(cur_ps), cur_ps_n / 4, t); R->bind_ps_constants(u, ps.data(), cur_ps_n); } else R->bind_ps_constants(u, F(cur_ps), cur_ps_n);
         if (c.kind == kDrawBuf) { R->draw_buffer(u, rsx_topology(c.a[0]), c.a[1], c.a[2], c.a[3], c.a[4], c.a[5], c.a[6]); break; }
         const void* v = n.data.data() + c.at;
         if (back && d.unit && !(off() & 4)) {
@@ -995,7 +1006,7 @@ extern "C" u32 u0081_smooth_draw(float t, int back) {
     case kClearColorRect: { RectBlock b; std::memcpy(&b, n.data.data() + c.at, sizeof b); R->clear_color_rect(u, twin_to_draw(c.a[0]), b.c, b.r[0], b.r[1], b.r[2], b.r[3]); break; }
     case kDepthSnap: if (twin_source(c.a[0]) == c.a[0]) { game_own(c.a[1]); break; } keep_made(c.a[1], R->depth_snapshot(u, twin_source(c.a[0]), c.a[2], c.a[3])); break;
     case kDepthSnap8: if (twin_source(c.a[0]) == c.a[0]) { game_own(c.a[1]); break; } keep_made(c.a[1], R->depth_snapshot_rgba8(u, twin_source(c.a[0]), c.a[2], c.a[3])); break;
-    case kColorSnap: if (twin_source(c.a[0]) == c.a[0]) { game_own(c.a[1]); break; } keep_made(c.a[1], R->color_snapshot(u, twin_source(c.a[0]))); break;
+    case kColorSnap: if (twin_source(c.a[0]) == c.a[0]) { game_own(c.a[1]); break; } g_rsx_snap_w = c.a[2]; g_rsx_snap_h = c.a[3]; keep_made(c.a[1], R->color_snapshot(u, twin_source(c.a[0]))); g_rsx_snap_w = g_rsx_snap_h = 0; break;
     case kCube: { u32 f[6]; bool same = true; for (int i = 0; i < 6; ++i) { f[i] = twin_source(c.a[i]); same &= f[i] == c.a[i]; } if (same) { game_own(c.a[6]); break; } u32& m = g_made[c.a[6]]; m = R->cube_from_surfaces(u, f, m); break; }
     case kView: break;
     case kDepthBlit: R->depth_blit(u, twin_source(c.a[0]), twin_to_draw(c.a[1]), c.a[2], c.a[3], c.a[4], c.a[5]); break;
@@ -1144,6 +1155,7 @@ void show_frame(void* u, u32 s) {
     // slowly, so that a slow moment isn't held against it for good.
     // (Share, smooth_plan.h: all of them, one halfway, or none, each evenly apart.)
 #ifndef U0081_SLOW_CLOCK                                            // (a test has no graphics card to spare)
+    { static double last = 0; if (g_cost.usual() > 0.001) g_share.late(at, at - last); last = at; }
     g_share.held(at, g_rsx_frame_gpu_wait_ms * 1e-3);                 // (the engine sets it back to nothing after every frame it shows)
 #endif
     const u0081::port::Between share = waiting >= 3 ? u0081::port::Between::None : g_share.of(g_cost.usual(), u0081_smooth_rate(), g_plan.period);

@@ -1,0 +1,25 @@
+// steady_glow_test.cpp -- include/u0081/port/steady_glow.h with the colours a lit Heat Hawk had in a recording (27 December), and with things it must leave alone.
+#include "u0081/port/steady_glow.h"
+#include <cstdio>
+#include <cstdlib>
+using u0081::port::SteadyGlow;
+static int bad = 0; static void check(const char* what, bool ok) { std::printf("%s  %s\n", ok ? "ok   " : "WRONG", what); bad += !ok; }
+int main() {
+    const float V[3][4] = {{2.49f, 1.49f, 0.951f, 0.502f}, {2.495f, 1.181f, 0.475f, 0.751f}, {2.5f, 0.873f, 0, 1}}, H[2][4] = {{2.5f, 0.686f, 0, 0}, {1.833f, 0.5f, 0, 0}};
+    const int order[19] = {0,1,2,0,1,2,0,2,0,1,2,0,1,2,0,1,2,0,1};                     // as recorded: one is skipped where the game caught up
+    { SteadyGlow g; float last[2][4] = {}; float most = 0; bool two = true; for (int i = 0; i < 19 * 4; ++i) { g.next_frame(); const int k = order[i % 19]; float at[3] = {float(i) * 5, 0, 0}, c[4], h[4]; std::copy_n(V[k], 4, c); std::copy_n(H[k == 1], 4, h);
+        const bool a = g(1, at, c), b = g(2, at, h); if (i >= 30) { two &= a && b; for (int q = 0; q < 4 && i > 30; ++q) most = std::max({most, std::fabs(c[q] - last[0][q]), std::fabs(h[q] - last[1][q])}); } std::copy_n(c, 4, last[0]); std::copy_n(h, 4, last[1]); }
+      std::printf("       blade %.2f %.2f %.2f %.2f, halo %.2f %.2f; changes from frame to frame by at most %.4f\n", last[0][0], last[0][1], last[0][2], last[0][3], last[1][0], last[1][1], most); check("a heat weapon's glow, moving fast, keeps its rhythm at about a third of the strength (it had 0.6 and 0.95)", two && most < 0.34f && most > 0.1f); }
+    { SteadyGlow g; const int shop[6] = {1, 2, 2, 0, 0, 0}; float last = 0, most = 0; int raw = 0; for (int i = 0; i < 400; ++i) { g.next_frame(); float at[3] = {}, c[4]; std::copy_n(V[shop[(i + 1) % 6]], 4, c); if (!g(1, at, c) && i >= 24) ++raw; if (i > 40) most = std::max(most, std::fabs(c[1] - last)); last = c[1]; }
+      std::printf("       in the shop: %.3f, changes by at most %.4f, %d frames not steadied\n", last, most, raw); check("the shop's slower round", !raw && most < 0.22f);
+      for (int i = 0; i < 10; ++i) g.next_frame(); int first = 0; for (int i = 0; i < 12; ++i) { g.next_frame(); float at[3] = {500, 0, 0}, c[4]; std::copy_n(V[i % 3], 4, c); first += g(1, at, c); } check("taken out again: the same from its first frame", first == 12); }
+    { SteadyGlow g; float last = 0, most = 0; int raw = 0; for (int i = 0; i < 600; ++i) { g.next_frame(); const float k = 1 + 0.3f * std::sin(i * 0.02f); float at[3] = {}, c[4]; for (int q = 0; q < 4; ++q) c[q] = V[i % 3][q] * k; if (i % 97 == 0) c[1] = 1.7f; if (!g(1, at, c) && i > 30) ++raw; if (i > 40) most = std::max(most, std::fabs(c[1] - last)); last = c[1]; }
+      std::printf("       changes by at most %.4f, %d frames not steadied\n", most, raw); check("one whose values drift, with a stray one now and then", !raw && most < 0.29f); }
+    { SteadyGlow g; int any = 0; for (int i = 0; i < 20000; ++i) { g.next_frame(); float at[3] = {}, c[4] = {float(std::rand()) / RAND_MAX, 1, 1, 1}; any += g(1, at, c); } check("a flame's flicker (no two alike) stays", any < 200); }
+    { SteadyGlow g; bool any = false; for (int i = 0; i < 200; ++i) { g.next_frame(); float at[3] = {}, c[4] = {i / 200.f, 1, 1, 1 - i / 200.f}; any |= g(1, at, c); } check("fading in stays", !any); }
+    { SteadyGlow g; bool any = false; for (int i = 0; i < 200; ++i) { g.next_frame(); float at[3] = {}, c[4] = {i / 15 % 2 ? 1.f : 0.4f, 1, 1, 1}; any |= g(1, at, c); } check("a slow blinking (4 a second) stays", !any); }
+    { SteadyGlow g; bool any = false; for (int i = 0; i < 200; ++i) { g.next_frame(); float at[3] = {}, c[4] = {1, 1, 1, 1}; any |= g(1, at, c); } check("one that stands still stays", !any); }
+    { SteadyGlow g; int wrong = 0; float low = 9, high = 0, apart = 0, mean = 0; int n = 0; for (int i = 0; i < 1200; ++i) { g.next_frame(); float seen[3]; for (int s = 0; s < 3; ++s) { float at[3] = {s * 30.f + i, 0, 0}, c[4]; std::copy_n(V[(i + s) % 3], 4, c); g(1, at, c); seen[s] = c[1]; if (i > 30) { low = std::min(low, c[1]); high = std::max(high, c[1]); mean += c[1]; ++n; wrong += c[1] < 0.87f || c[1] > 1.5f; } } if (i > 30) apart = std::max(apart, std::fabs(seen[0] - seen[1])); }
+      std::printf("       between %.2f and %.2f, %.2f on the whole; two of them up to %.2f apart\n", low, high, mean / float(n), apart); check("three suits with the same weapon: alive, within the game's colours, each on its own", !wrong && high - low > 0.18f && high - low < 0.25f && apart > 0.15f && std::fabs(mean / float(n) - 1.18f) < 0.04f); }
+    { SteadyGlow g; bool any = false; float c[4]; for (int i = 0; i < 60; ++i) { g.next_frame(); float at[3] = {}; std::copy_n(V[i % 3], 4, c); g(1, at, c); } for (int i = 0; i < 13; ++i) { g.next_frame(); float at[3] = {}, d[4] = {0.19f * i, 0.067f * i, 0, 0.076f * i}; if (i < 9) any |= g(1, at, d); else g(1, at, d); } check("lit anew: comes up from nothing at once", !any); }
+    std::printf(bad ? "%d WRONG\n" : "all as it should be\n", bad); return bad != 0; }

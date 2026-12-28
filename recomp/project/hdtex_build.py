@@ -61,6 +61,11 @@ DATA = re.compile(r"(_|^|\d)(nor|nol|n|bump|b\d{3}|srt|spe|spc|sp|ref|r|rec|alph
 SOFT = re.compile(r"^LF_|glow|_sun\d*$|^sun\d*$|star\d*$|circle|ring|_ray|flare|_g$", re.IGNORECASE)
 
 
+# The Prototype Gouf's: the port has them repainted (translation/game/unit/pgf_00/textures), and an HD copy of
+# the unfinished originals would go over that. (The pack made for the port itself has the paint in HD.)
+REPAINTED = {"dxt1_1024x1024_97e58c03ee679b80", "dxt1_1024x1024_9bfc5f1de4637973", "dxt1_512x512_dd0b5acc6684c42e"}
+
+
 def hdtex_hash(data):
     """Same as hdtex.cpp's hdtex_hash."""
     n = len(data)
@@ -105,7 +110,7 @@ def textures_of(data, entry, src, rows, todo):
                 continue
             name = key_name(kind, w, h, hdtex_hash(raw))
             rows.append([src, entry, tname, KIND[kind], w, h, name, "yes" if scope else "no", ""])
-            if scope:
+            if scope and not (name in REPAINTED and os.environ.get("HDTEX_PACK")):
                 t = todo.setdefault(name, {"kind": kind, "w": w, "h": h, "raw": raw, "names": set()})
                 t["names"].add(tname)
 
@@ -226,7 +231,7 @@ def main():
     if len(args) != 3:
         raise SystemExit(__doc__)
     arb, hdtex, tools = args
-    pack = os.path.join(hdtex, "pack")
+    pack = os.environ.get("HDTEX_PACK") or os.path.join(hdtex, "pack")     # a released copy keeps it in recompdata\hdtex
     work = os.path.join(hdtex, "work")
     os.makedirs(pack, exist_ok=True)
     texconv, esrgan = ensure_tools(tools, not no_ai)

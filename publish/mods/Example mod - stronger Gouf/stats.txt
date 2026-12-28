@@ -1,0 +1,12 @@
+; Everything after a ; is only a remark. The names and the game's own numbers
+; are in mods\lists\suits.txt and weapons.txt.
+
+[suit Gouf]
+armour *= 2          ; twice what it was
+speed += 10          ; ten more than it was
+generator = 450      ; exactly this
+dash_cost = 0.8      ; dashing uses less thruster
+
+; the abilities raise the damage it does and how well it stands up to that kind
+shooting += 50
+melee += 50

@@ -29,6 +29,7 @@ const char* const kHelp =
     "god on, god off - your suit takes no damage\n"
     "edge off, edge on - walk past the edge of the map, or not\n"
     "back - return to where you were when the edge went off\n"
+    "points 100000 - that many more points to spend in the shop (these are saved)\n"
     "status - what is changed now\n"
     "reset - everything back to the original";
 } // namespace
@@ -49,6 +50,7 @@ std::string console_run(const std::string& line) {
     if (c == "status") return status();
     if (c == "reset") { g_tweaks.damage = 1.0f; g_tweaks.taken = 1.0f; g_tweaks.walls = true; return status(); }
     if (c == "back") { g_tweaks.back = true; return "Back to where the edge was switched off (or the mission began)."; }
+    if (c == "points" || c == "point") return console_points(w.size() == 1 ? "" : w[1]);
     if (c == "edge") {
         if (w.size() == 1 || (w[1] != "on" && w[1] != "off")) return "Type edge off or edge on.";
         g_tweaks.walls = w[1] == "on";

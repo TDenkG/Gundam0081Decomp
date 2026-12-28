@@ -5,7 +5,8 @@
 // named by offset (field_XX) until something shows what they are.
 // Established: id, availability, licence, code, model name, price, faction and
 // the fixed weapons -- from editing them in boot_param.bpk and seeing the
-// effect in game (shop, DLC unlocks, Prototype Gouf).
+// effect in game (shop, DLC unlocks, Prototype Gouf). The stats are from the
+// getters at 0x21598-0x21780, which add custom parts of a known kind to them.
 #pragma once
 #include "u0081/guest.h"
 
@@ -24,10 +25,10 @@ struct MsBaseRecord {
     be<uint32_t> field_30;      // +0x30
     be<uint32_t> field_34;      // +0x34  getter's default is 3
     be<uint32_t> field_38[5];   // +0x38  read by index 0..4 (higher indexes read [4])
-    be<int32_t>  field_4C;      // +0x4C  copied into a loadout as a float (LoadoutDesc::field_50)
-    uint8_t      _50[0x2C];     // +0x50
-    be<float>    field_7C;      // +0x7C  read as field_7C * 0.5 + 300
-    uint8_t      _80[8];        // +0x80
+    be<int32_t>  field_4C;      // +0x4C  armour points; copied into a loadout as a float (LoadoutDesc::field_50)
+    uint8_t      _50[0x2C];     // +0x50  int melee ability +0x6C, shooting ability +0x70, generator +0x74; float speed +0x78
+    be<float>    field_7C;      // +0x7C  boost; read as field_7C * 0.5 + 300
+    uint8_t      _80[8];        // +0x80  int radar range, int custom part capacity
     be<uint32_t> field_88[3];   // +0x88  read by index (MsBase_GetField88)
     be<uint32_t> fixed_weapon[2]; // +0x94  the suit's fixed weapons (0x94, 0x98)
     uint8_t      _9C[0x0C];     // +0x9C

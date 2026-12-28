@@ -17,6 +17,7 @@
 *.dds
 *.tsb
 *.cap
+*.fpk
 PARAM.*
 *.PNG
 PS3_GAME/
@@ -54,3 +55,6 @@ __pycache__/
 /package_files/
 /lan/
 disc/
+# Waiting to go up as README.md, and the text for the release page
+/publish/new README.md
+/publish/release notes.md

@@ -5,15 +5,20 @@
  *   gi_scene  something solid: its targets are the ones to shade, once anything else begins
  *   gi_grade  the first one after the solid things makes a small copy of the picture for hot air to bend; smoke follows
  *   gi_dof    the focus pass, whose numbers say how a depth becomes a distance
- * The step is one triangle over the whole picture that multiplies what is there. */
+ * The step is one triangle over the whole picture that multiplies what is there. What makes its own light (gi_picture, solid: the
+ * lenses of the suits' eyes and small lamps) gets no shadow: those few draws are done once more after the step. */
 enum { LOOK_OTHER, LOOK_SOLID, LOOK_GRADE, LOOK_FOCUS };
-typedef struct { u8 kind, fp16, effect; u16 fmt; } LookPipe;
+typedef struct { u8 kind, fp16, effect, own_light; u16 fmt; } LookPipe;
 static LookPipe s_look_pipe[ENG_MAX_PIPES];
 static struct { u32 rt, depth, from; float clip[4]; int have_clip, done; u32 made[2], made_from[2]; int failed; } s_look;
 /* for resolve_d3d12.h: which targets hold the scene, and how a value there is shown: (value - [0]) * [1] */
 static volatile u8 s_look_scene[ENG_MAX_OBJECTS]; static volatile float s_look_shown[2];
 extern float u0081_look(void);
 extern const char* u0081_contact_shader(void);
+/* the draws of things with a light of their own since the depth was cleared, and where what they read is */
+#define LOOK_LIGHTS 64
+typedef struct { EngRecord r; const void *batch, *vb, *ib, *vs, *ps; u32 seq; } LookLight;
+static LookLight s_light[LOOK_LIGHTS]; static u32 s_light_n;
 #include "u0081/port/sun_d3d12.h"
 
 static void look_pipeline(u32 h, const char* ps, const rsx_be_render_state* rs, rsx_be_format fmt)
@@ -21,6 +26,7 @@ static void look_pipeline(u32 h, const char* ps, const rsx_be_render_state* rs, 
     if (!h || h > ENG_MAX_PIPES) return;
     LookPipe* p = &s_look_pipe[h - 1];
     p->fmt = (u16)fmt; p->fp16 = rs->rt_fp16 != 0;
+    p->own_light = !rs->blend_enable && rs->depth_test && rs->depth_write && strstr(ps, "= gi_picture(input)") != NULL;
     p->effect = rs->blend_enable && rs->depth_test && !rs->depth_write && rs->alpha_test_enable && !rs->cull_enable;
     p->kind = strstr(ps, "= gi_scene(input)") ? LOOK_SOLID : strstr(ps, "= gi_grade(input)") ? LOOK_GRADE : strstr(ps, "= gi_dof(input)") ? LOOK_FOCUS : LOOK_OTHER;
 }
@@ -45,7 +51,42 @@ static int look_effect(u32 rt, u32 pipeline, u32 cls)
     if (s_effects[rt - 1] == 1) { if (cls & RSX_BE_DRAW_NO_DEPTH) return 1; s_effects[rt - 1] = 2; }
     return 0;
 }
-static void look_depth_cleared(u32 depth, u32 flags) { if ((flags & RSX_BE_CLEAR_DEPTH) && depth == s_look.depth) s_look.done = 0; if ((flags & RSX_BE_CLEAR_DEPTH) && depth == s_sun.depth) sun_frame(); }
+/* (A light is forgotten when its own depth is cleared, whichever scene is being looked at: in the shop two pictures take turns.) */
+static void look_depth_cleared(u32 depth, u32 flags) { if (flags & RSX_BE_CLEAR_DEPTH) { u32 n = 0; for (u32 i = 0; i < s_light_n; i++) if (s_light[i].r.depth != depth) { if (n != i) s_light[n] = s_light[i]; n++; } s_light_n = n; if (depth == s_look.depth) s_look.done = 0; } if ((flags & RSX_BE_CLEAR_DEPTH) && depth == s_sun.depth) sun_frame(); }
+
+/* Where something staged for the batch being recorded is. The memory stays as it is until the card is done with it. */
+static const void* look_staged(u32 off, u32 bytes)
+{
+    if (!bytes) return NULL;
+    for (u32 k = (u32)s_wb->chain_n; k-- > 0;) { const EngStage* s = &s_stage[s_wb->chain[k]]; if (off >= s->base) return s->mapped && off - s->base + bytes <= s->cap ? s->mapped + (off - s->base) : NULL; }
+    return NULL;
+}
+/* After a draw went on the list. In the shop the eye is the first thing of a picture, when s_look still speaks of the one before: that being done
+ * says nothing about this one, and left out for that the eye flickered. */
+static void look_drawn(const EngRecord* r)
+{
+    if (!r->pipeline || r->pipeline > ENG_MAX_PIPES || !s_look_pipe[r->pipeline - 1].own_light || (s_look.done && s_look.depth == r->depth) || s_light_n >= LOOK_LIGHTS || r->vertex_count > 4096 || r->index_count > 4096 || r->nrt != 1 || !r->depth) return;
+    LookLight* l = &s_light[s_light_n]; l->r = *r; l->batch = s_wb; l->seq = s_submit_seq;
+    l->vb = r->vbuf ? NULL : look_staged(r->vb_off, r->vertex_count * r->stride); l->ib = r->vbuf ? NULL : look_staged(r->ib_off, r->index_count * (u32)sizeof(u32));
+    l->vs = look_staged(r->vs_cb_off, r->vs_cb_bytes); l->ps = look_staged(r->ps_cb_off, r->ps_cb_bytes); s_light_n++;
+}
+static void look_lights(void)
+{
+    u32 n = 0;
+    for (u32 i = 0; i < s_light_n && s_rec_count + 4 < ENG_MAX_RECORDS; i++) {
+        LookLight* l = &s_light[i]; EngRecord q = l->r; if (q.rt[0] != s_look.rt || q.depth != s_look.depth) continue;
+        if (l->batch != s_wb || l->seq != s_submit_seq) {            /* its batch is on its way already: once more into this one */
+            if (!q.vbuf && (!l->vb || !eng_stage_copy(l->vb, q.vertex_count * q.stride, &q.vb_off))) continue;
+            if (!q.vbuf && q.index_count && (!l->ib || !eng_stage_copy(l->ib, q.index_count * (u32)sizeof(u32), &q.ib_off))) continue;
+            if (q.vs_cb_bytes && (!l->vs || !eng_stage_copy(l->vs, q.vs_cb_bytes, &q.vs_cb_off))) continue;
+            if (q.ps_cb_bytes && (!l->ps || !eng_stage_copy(l->ps, q.ps_cb_bytes, &q.ps_cb_off))) continue;
+        }
+        q.depth_bias -= 4; q.mv = 0; memset(&q.vis, 0, sizeof q.vis);       /* (the game only draws what is nearer than what is there: by a hair it is) */
+        *eng_rec_new() = q; n++;
+    }
+    static int told; if (n && !told) { told = 1; fprintf(stderr, "[look] %u things with a light of their own, without contact shadows\n", n); }
+    s_light_n = 0;
+}
 
 static void look_contact(void)
 {
@@ -107,7 +148,7 @@ static void look_draw(void)
     }
     if (kind == LOOK_GRADE && !s_look.done && s_look.rt && s_look.have_clip) {
         s_look.done = 1;
-        if ((int)u0081_look() & 1) look_contact();
+        if ((int)u0081_look() & 1) { look_contact(); look_lights(); }
     } else if (kind == LOOK_FOCUS && s_pending.ps_cb_bytes >= 48) {
         memcpy(s_look.clip, (const u8*)eng_stage_ptr(s_pending.ps_cb_off) + 32, 16); s_look.have_clip = 1;                 /* fp_constants[2] */
         if (s_pending.ps_cb_bytes >= 96) { const float* phdr = (const float*)((const u8*)eng_stage_ptr(s_pending.ps_cb_off) + 80); s_look_shown[0] = phdr[2]; s_look_shown[1] = phdr[1];   /* fp_constants[5] */

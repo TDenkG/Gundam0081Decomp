@@ -15,6 +15,7 @@
 // `rest` has a matrix for each, from the model's own space to the joint's (its last value
 // is stored as 0 and means 1). What the draw gets for a joint is rest * world.
 #pragma once
+#include <string>
 #include "u0081/guest.h"
 
 namespace u0081 {
@@ -62,7 +63,14 @@ static_assert(offsetof(GiClump, rest) == 0x54 && offsetof(GiClump, model_file) =
 static_assert(offsetof(GiClump, stand_in) == 0x94 && offsetof(GiClump, blend_with) == 0xBC);
 
 constexpr uint32_t kGiClumpVtable = 0x00D29708;
+constexpr uint32_t kPartByNumber = 0x0081A500, kLimbByNumber = 0x0081A400;                       // the port's own ids: this + a part's number, for parts without one
 
+// Whether its model file is this suit's: the name in there (+4C) starts with the suit's code, as in gm__00_low.
+inline bool model_named(G<GiClump> c, const std::string& code) {
+    const uint32_t f = c->model_file.get(); if (!f || code.empty()) return false;
+    for (uint32_t i = 0; i < code.size(); ++i) if (rd8(f + 0x4C + i) != uint8_t(code[i])) return false;
+    return true;
+}
 void GiClump_Open(G<GiClump> self);                                  // 0x815B18
 void GiClump_Close(G<GiClump> self);                                 // 0x815AE4
 bool GiClump_GetLocal(G<GiClump> self, uint32_t part, uint32_t out); // 0x815B80

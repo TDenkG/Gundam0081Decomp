@@ -32,6 +32,9 @@ def toolkit(folder=TOOLKIT, patch=True):
         return
     if not os.path.isdir(os.path.join(folder, ".git")):
         git("clone", "--no-checkout", "-c", "core.autocrlf=false", TOOLKIT_URL, folder)
+    # by its number: that commit may no longer be in the history of the branch
+    if subprocess.run(["git", "cat-file", "-e", TOOLKIT_COMMIT + "^{commit}"], cwd=folder, capture_output=True).returncode:
+        git("fetch", "-q", "origin", TOOLKIT_COMMIT, cwd=folder)
     git("reset", "--hard", "-q", TOOLKIT_COMMIT, cwd=folder)
     git("clean", "-fdq", cwd=folder)
     if patch:

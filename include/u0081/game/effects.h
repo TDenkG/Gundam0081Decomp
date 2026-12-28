@@ -29,6 +29,7 @@ struct Marks {
     struct Draw { uint32_t end, first, squares; };                    // where the draw's commands end; which of `ids` are its cards'
     std::vector<Draw> draws; std::vector<uint32_t> ids;               // 0: not known
     uint32_t (*particle_of)(uint32_t card) = nullptr;                 // where the particle is that wrote the card here, or 0
+    void (*glow)(uint32_t mesh, const float* place, float* colour) = nullptr;     // may change a sheet's colour (the port's: flashing glows)
 };
 
 // Draws the list described at `args` (0xE0 bytes) into the game's own command list and corner area.

@@ -1,0 +1,4 @@
+name   = Example mod: a stronger Gouf
+about  = The Gouf with twice the armour, a bit faster and better at shooting and melee.
+author = 
+start  = off

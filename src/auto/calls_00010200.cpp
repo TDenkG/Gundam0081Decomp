@@ -4768,19 +4768,6 @@ uint32_t Auto_00023ECC()
 }
 }
 
-void Auto_00023F04(int32_t param_1, uint64_t param_2)
-{
-    ppu_context* const c_ = g_ctx;
-    AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
-{
-    uint32_t uVar1 = 0;
-    uVar1 = ((uint32_t)(acall<uint64_t>(c_, 0x23F2Cu, &func_008D595C, (uint64_t)(uint64_t)(param_2), (int64_t)(int32_t)(0))));
-    wr32(((uint32_t)((param_1 + 4))), (uint32_t)(uVar1));
-    uVar1 = ((uint32_t)(acall<uint64_t>(c_, 0x23F44u, &func_008D596C, (uint64_t)(uint64_t)(param_2), (int64_t)(int32_t)(0), (int64_t)(int32_t)(0))));
-    wr32(((uint32_t)((param_1 + 8))), (uint32_t)(uVar1));
-    return;
-}
-}
 
 void Auto_000240A8()
 {
@@ -4928,33 +4915,6 @@ uint32_t Auto_00024B74(uint64_t param_1)
 }
 }
 
-uint32_t Auto_00024C64(uint64_t param_1)
-{
-    ppu_context* const c_ = g_ctx;
-    AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
-{
-    uint8_t bVar1 = 0;
-    uint32_t puVar2 = 0;
-    uint32_t puVar3 = 0;
-    int32_t iVar4 = 0;
-    int32_t iVar5 = 0;
-    puVar2 = ((uint32_t)(rd32(0x00D745C8u)));
-    iVar5 = 0;
-    do
-    {
-        puVar3 = acall<uint32_t>(c_, 0x24CA0u, &func_000232B8, (uint64_t)(uint32_t)(((uint32_t)rd32(puVar2))), (int64_t)(int32_t)(iVar5));
-        iVar4 = ((int32_t)(acall<uint64_t>(c_, 0x24CB8u, &func_008D584C, (uint64_t)(uint32_t)(((uint32_t)((puVar3) + (uint32_t)((3) * 4u)))), (uint64_t)(uint64_t)(param_1))));
-        bVar1 = ((uint8_t)((iVar5 != 0x142)));
-        iVar5 = (iVar5 + 1);
-        if ((iVar4 == 0))
-        {
-            return ((uint32_t)rd32(puVar3));
-        }
-    }
-    while (bVar1);
-    return ((uint32_t)(0));
-}
-}
 
 uint32_t Auto_00024D1C(uint32_t param_1)
 {
@@ -4964,34 +4924,6 @@ uint32_t Auto_00024D1C(uint32_t param_1)
     int32_t iVar1 = 0;
     iVar1 = ((int32_t)(acall<uint32_t>(c_, 0x24D38u, &func_000232B8, (uint64_t)(uint32_t)(((uint32_t)rd32(((uint32_t)(rd32(0x00D745C8u)))))), (uint64_t)(uint32_t)(param_1))));
     return ((uint32_t)((iVar1 + 0x19)));
-}
-}
-
-int32_t Auto_00024D8C(uint64_t param_1)
-{
-    ppu_context* const c_ = g_ctx;
-    AFrame f_(c_, 0x90u); const uint32_t sp_ = f_.old_sp; (void)sp_;
-{
-    uint8_t bVar1 = 0;
-    uint32_t puVar2 = 0;
-    uint32_t puVar3 = 0;
-    int32_t iVar4 = 0;
-    int32_t iVar5 = 0;
-    puVar2 = ((uint32_t)(rd32(0x00D745CCu)));
-    iVar5 = 0;
-    do
-    {
-        puVar3 = acall<uint32_t>(c_, 0x24DC8u, &func_0001E864, (uint64_t)(uint32_t)(((uint32_t)rd32(puVar2))), (int64_t)(int32_t)(iVar5));
-        iVar4 = ((int32_t)(acall<uint64_t>(c_, 0x24DE0u, &func_008D584C, (uint64_t)(uint64_t)(param_1), (uint64_t)(uint32_t)(((uint32_t)((puVar3) + (uint32_t)((3) * 4u)))))));
-        bVar1 = ((uint8_t)((iVar5 != 0xa6)));
-        iVar5 = (iVar5 + 1);
-        if ((iVar4 == 0))
-        {
-            return ((int32_t)(((uint32_t)rd32(puVar3))));
-        }
-    }
-    while (bVar1);
-    return ((int32_t)(0xffffffffu));
 }
 }
 
@@ -5338,7 +5270,6 @@ DECOMP_EXPORT(00023D24, Auto_00023D24, DECOMP_CALLS)
 DECOMP_EXPORT(00023D64, Auto_00023D64, DECOMP_CALLS)
 DECOMP_EXPORT(00023E30, Auto_00023E30, DECOMP_CALLS)
 DECOMP_EXPORT(00023ECC, Auto_00023ECC, DECOMP_CALLS)
-DECOMP_EXPORT(00023F04, Auto_00023F04, DECOMP_CALLS)
 DECOMP_EXPORT(000240A8, Auto_000240A8, DECOMP_CALLS)
 DECOMP_EXPORT(000240D4, Auto_000240D4, DECOMP_CALLS)
 DECOMP_EXPORT(000241E4, Auto_000241E4, DECOMP_CALLS)
@@ -5348,9 +5279,7 @@ DECOMP_EXPORT(000249D8, Auto_000249D8, DECOMP_CALLS)
 DECOMP_EXPORT(00024A74, Auto_00024A74, DECOMP_CALLS)
 DECOMP_EXPORT(00024B0C, Auto_00024B0C, DECOMP_CALLS)
 DECOMP_EXPORT(00024B74, Auto_00024B74, DECOMP_CALLS)
-DECOMP_EXPORT(00024C64, Auto_00024C64, DECOMP_CALLS)
 DECOMP_EXPORT(00024D1C, Auto_00024D1C, DECOMP_CALLS)
-DECOMP_EXPORT(00024D8C, Auto_00024D8C, DECOMP_CALLS)
 DECOMP_EXPORT(00025000, Auto_00025000, DECOMP_CALLS)
 DECOMP_EXPORT(000251B8, Auto_000251B8, DECOMP_CALLS)
 DECOMP_EXPORT(00025214, Auto_00025214, DECOMP_CALLS)

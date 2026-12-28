@@ -6,6 +6,10 @@
 //       changes the player's files.
 //   U0081_LOG=<file>
 //       everything the game prints goes to that file (the run before it is kept as <file>.old).
+//   translation_changes/ in the folder it starts in
+//       the parts of the translation that are changes to the game's own data files: the names of suits,
+//       weapons, parts and pilots, and the Prototype Gouf with its paint. The changed files are made in translation/ from
+//       the player's copy, once (publish/make_changes.py says how a changes file looks).
 //
 // Started any other way the game behaves exactly as before. Both run before main(), so the
 // recomp's main.cpp needs no change.
@@ -32,10 +36,12 @@
 #include <unistd.h>
 #endif
 
+extern "C" const char* edat_resolve(const char* host_path, char* buf, size_t cap);     // the toolkit's: the readable copy of one of the update's packages
+
 namespace {
 namespace fs = std::filesystem;
 extern const char kMarker[];
-const char kMarker[] = "U0081_RELEASE_MODE_1";     // publish/make_release.py looks for it in the .exe
+const char kMarker[] = "U0081_RELEASE_MODE_2";     // publish/make_release.py looks for it in the .exe
 
 // The parts of the decrypted 1.02 program that are loaded, FNV-1a. The converted code only fits this one.
 constexpr uint64_t kProgram102 = 0x884d94da64bf0d19ull;
@@ -145,6 +151,13 @@ constexpr const char* kPatch[] = { "aei_patch0100.sdat", "aei_patch0200.sdat", "
     copy_whole(elf, program);
     double at = 0.5;
     for (const char* n : kPatch) { progress(at, "Copying the 1.02 update"); copy_whole(usrdir / "patch" / n, patches / n); at += 0.12; }
+    // the player's own DLC, when it is there: its files with the licence key of each beside it (.rifkey). The game runs without.
+    if (folder(usrdir / "trans_key")) {
+        progress(0.98, "Copying your DLC");
+        std::vector<fs::path> dlc;
+        for (fs::directory_iterator i(usrdir / "trans_key", e), end; !e && i != end; i.increment(e)) if (there(i->path())) dlc.push_back(i->path());
+        for (const fs::path& p : dlc) copy_whole(p, data / "hdd0" / "game" / "BLJS10050" / "USRDIR" / "trans_key" / p.filename());
+    }
     FILE* f = open(ready, "wb"); const bool ok = f && std::fputs(kReady, f) >= 0;
     if ((f && std::fclose(f)) || !ok) failed("Couldn't write into the game's folder.");
     progress(1, "Ready to play");
@@ -166,12 +179,133 @@ void log_to_file() {
 #else
     if (std::freopen(log.c_str(), "w", stdout)) dup2(fileno(stdout), 2);
 #endif
+    std::printf("[release] %s\n", kMarker);     // used here, so that the linker keeps it in the program
+}
+// ---- the translation's changes to the game's own files
+uint64_t fnv(const std::string& d) { uint64_t h = 0xcbf29ce484222325ull; for (unsigned char c : d) h = (h ^ c) * 0x100000001b3ull; return h; }
+uint64_t le(const std::string& d, size_t at, int n) { uint64_t v = 0; for (int i = n; i-- > 0;) v = v << 8 | (unsigned char)d[at + i]; return v; }
+uint64_t be(const std::string& d, size_t at, int n) { uint64_t v = 0; for (int i = 0; i < n; ++i) v = v << 8 | (unsigned char)d[at + i]; return v; }
+bool part_of(FILE* f, uint64_t at, uint64_t size, std::string& d) {
+    if (size > 64u << 20) return false;
+    d.assign(size_t(size), '\0');
+#ifdef _WIN32
+    if (_fseeki64(f, int64_t(at), SEEK_SET)) return false;
+#else
+    if (fseeko(f, off_t(at), SEEK_SET)) return false;
+#endif
+    return std::fread(d.data(), 1, d.size(), f) == d.size();
+}
+bool whole(const fs::path& p, std::string& d) {
+    std::error_code e; const uint64_t size = fs::file_size(p, e);
+    FILE* f = e ? nullptr : open(p, "rb"); if (!f) return false;
+    const bool ok = part_of(f, 0, size, d); std::fclose(f); return ok;
+}
+// The file the recomp's translation.cpp puts the translated one in place of, by the same rules.
+bool original(FILE* f, const std::string& name, std::string& d) {
+    std::string h; if (!part_of(f, 0, 0x18, h) || h.compare(0, 4, "BfPk")) return false;
+    const uint64_t base = be(h, 6, 2) * 0x800;
+    const char* first = "boot_param/boot_param.bpk";
+    if (name.size() > 25 && !name.compare(name.size() - 25, 25, first)) return part_of(f, base + be(h, 0x10, 4), be(h, 0x14, 4), d);
+    std::string index; if (!part_of(f, 0, base, index)) return false;
+    for (size_t p = 0x18; p + 8 <= base && be(index, p, 4) == 0xFFFFFFFFu;) {
+        const size_t size = size_t(be(index, p + 4, 2)), n = size_t(be(index, p + 6, 2));
+        if (size < 17 + n || p + size > base) return false;
+        std::string at = index.substr(p + 9, n);
+        for (size_t k; (k = at.find("//")) != std::string::npos;) at.erase(k, 1);
+        if (const size_t k = at.find("data/ps3/"); k != std::string::npos) at.erase(0, k + 9);
+        const uint64_t off = be(index, p + size - 8, 4), len = be(index, p + size - 4, 4);
+        if (at == name && off != 0xFFFFFFFFu) return part_of(f, base + off, len, d);
+        p += size;
+    }
+    return false;
+}
+// The game's file a changes file is for: the one of its own name, or (U81CHG2) the one it names.
+std::string changed_from(const std::string& c, const std::string& name, size_t& ops) {
+    ops = 32; if (c[6] != '2') return name;
+    const size_t n = c.size() < 34 ? 0 : size_t(le(c, 32, 2)); if (!n || 34 + n >= c.size()) return {};
+    ops = 34 + n; return c.substr(34, n);
+}
+// A repainted DXT1 texture, 4x4 texels at a time: 1 new colours with the original's shading, 2 the same the other way round,
+// 3 all new, 4 one colour. The original's shading is the player's own.
+bool repainted(const std::string& from, const std::string& c, size_t& p, std::string& out) {
+    if (p + 9 > c.size()) return false;
+    const size_t at = size_t(le(c, p + 1, 4)), n = size_t(le(c, p + 5, 4)), how = p + 9;
+    if (n > c.size() - how || at > from.size() || n > (from.size() - at) / 8) return false;
+    size_t q = how + n;
+    for (size_t i = 0; i < n; ++i) {
+        const int m = c[how + i]; const size_t need = m == 1 || m == 2 ? 4 : m == 3 ? 8 : m == 4 ? 2 : 0;
+        if (!need || need > c.size() - q) return false;
+        out.append(c, q, need);
+        if (m == 4) { out.append(c, q, 2); out.append(4, '\0'); }
+        if (m < 3) for (int k = 4; k < 8; ++k) out.push_back(char((unsigned char)from[at + i * 8 + k] ^ (m == 2 ? 0x55 : 0)));
+        q += need;
+    }
+    p = q; return true;
+}
+bool changed(const std::string& from, const std::string& c, size_t p, std::string& out) {
+    if (from.size() != le(c, 8, 4) || fnv(from) != le(c, 12, 8)) return false;
+    out.clear();
+    while (p < c.size() && c[p]) {
+        if (c[p] == 3) { if (!repainted(from, c, p, out)) return false; continue; }
+        if (c[p] == 1 && p + 9 <= c.size()) {
+            const size_t at = size_t(le(c, p + 1, 4)), n = size_t(le(c, p + 5, 4));
+            if (at > from.size() || n > from.size() - at) return false;
+            out.append(from, at, n); p += 9;
+        } else if (c[p] == 2 && p + 5 <= c.size()) {
+            const size_t n = size_t(le(c, p + 1, 4)); if (n > c.size() - p - 5) return false;
+            out.append(c, p + 5, n); p += 5 + n;
+        } else return false;
+    }
+    return out.size() == le(c, 20, 4) && fnv(out) == le(c, 24, 8);
+}
+void translation_changes() {
+    const fs::path from = "translation_changes"; std::error_code e;
+    if (!folder(from)) return;
+    int made = 0, there_already = 0, wrong_ones = 0;
+    std::vector<fs::path> list;
+    for (fs::recursive_directory_iterator i(from, e), end; !e && i != end; i.increment(e)) if (i->path().extension() == ".chg") list.push_back(i->path());
+    for (const fs::path& p : list) {
+        fs::path rel = fs::relative(p, from, e); rel.replace_extension();
+        const std::string name = rel.generic_string(); const fs::path to = fs::path("translation") / rel;
+        std::string c, now, own, out;
+        if (!whole(p, c) || c.size() < 33 || (c.compare(0, 8, "U81CHG1\n") && c.compare(0, 8, "U81CHG2\n"))) { std::printf("[release] %s: not a changes file\n", name.c_str()); ++wrong_ones; continue; }
+        if (whole(to, now) && now.size() == le(c, 20, 4) && fnv(now) == le(c, 24, 8)) { ++there_already; continue; }
+        FILE* f = nullptr; size_t ops = 0;
+        const std::string source = changed_from(c, name, ops);
+        if (!source.compare(0, 6, "patch/")) {
+            // the path as translation.cpp has it, so that both use one unpacked copy
+            const char* hdd = std::getenv("PS3_HDD0_ROOT"); char readable[1200];
+            const std::string pack = hdd ? (fs::path(hdd) / "game" / "BLJS10050" / "USRDIR" / "patch" / (source.substr(6, source.find('/', 6) - 6) + "_arb.sdat")).string() : "";
+            if (hdd) f = std::fopen(edat_resolve(pack.c_str(), readable, sizeof readable), "rb");
+        } else {
+#ifdef _WIN32
+            const wchar_t* disc = _wgetenv(L"PS3_VFS_ROOT");
+#else
+            const char* disc = std::getenv("PS3_VFS_ROOT");
+#endif
+            if (disc) f = open(fs::path(disc) / "PS3_GAME" / "USRDIR" / "game.arb", "rb");
+        }
+        const bool found = f && original(f, source, own); if (f) std::fclose(f);
+        if (!found || !changed(own, c, ops, out)) {
+            std::printf("[release] %s: %s, left as it is in the game\n", name.c_str(), found ? "not the game's file this was made for" : "not found in your copy of the game"); ++wrong_ones;
+            fs::remove(to, e); continue;
+        }
+        fs::create_directories(to.parent_path(), e);
+        fs::path part = to; part += ".part";
+        FILE* w = open(part, "wb"); bool ok = w && std::fwrite(out.data(), 1, out.size(), w) == out.size();
+        if (w && std::fclose(w)) ok = false;
+        if (ok) { fs::remove(to, e); fs::rename(part, to, e); ok = !e; }
+        if (!ok) { std::printf("[release] %s: couldn't write it\n", name.c_str()); ++wrong_ones; } else ++made;
+    }
+    std::printf("[release] translation: %d of %d files made from your copy of the game, %d were there, %d failed\n", made, int(list.size()), there_already, wrong_ones);
+    std::fflush(stdout);
 }
 struct Start {
     Start() {
         const std::vector<fs::path> args = arguments();
         for (const fs::path& a : args) if (a == fs::path("--prepare")) prepare(args);
         if (kMarker[0]) log_to_file();
+        translation_changes();
     }
 } g_start;
 } // namespace

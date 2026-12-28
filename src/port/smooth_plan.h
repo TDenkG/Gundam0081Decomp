@@ -61,6 +61,17 @@ struct Share {
         if (kept < (most == Between::All ? 0.0007 : 0.004) || at - since < 0.5 || most == Between::None) return;
         rest = since > 0 && at - since < 8 ? std::min(rest * 2, 160.0) : 10; most = most == Between::All ? Between::Half : Between::None; until = at + rest; since = at; kept = 0;
     }
+    // Drawing the pictures between also takes time from the thread that draws the game's own frames, and with thousands of pieces of smoke
+    // both need so much of it that the game falls behind: 38 to 48 frames a second (28 December), while `waited` says nothing, as it isn't the
+    // graphics card. `took`: from frame to frame (seconds). Late by a fifteenth over a second: one halfway, not two or more. Never none, and
+    // not for a game that is set to 30.
+    double behind = 0;
+    void late(double at, double took) {
+        if (took <= 0 || took > 0.05) return;
+        behind += (took * 60 - 1 - behind) * std::min(1.0, took / 0.5);
+        if (behind < 0.067 || behind > 0.8 || most != Between::All || at - since < 1) return;
+        rest = since > 0 && at - since < 8 ? std::min(rest * 2, 160.0) : 10; most = Between::Half; until = at + rest; since = at; kept = behind = 0;
+    }
     Between of(double cost, double rate, double period) {
         const double can = 0.014 / std::max(1e-4, cost), want = 0.9 * rate * period; all = can >= want * (all ? 0.87 : 1.0);
         const Between b = all ? Between::All : can >= 1 && rate * period > 1.5 ? Between::Half : Between::None;

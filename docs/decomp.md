@@ -34,6 +34,68 @@ generated code, SPU code and data.
 (`package_files\`): the program, your disc dump, update data, DLC with its licences, translation, HD textures and saves. It is for your
 own PCs only, not for sharing, and `package\` doesn't go on GitHub.
 
+## Mods
+
+`mods\` holds one folder per mod: changed numbers as plain text (`stats.txt`), textures, whole game files. They are read when the game
+starts; the start window lists them with a tick for on and off. `mods\README.txt` is the guide, `mods\lists\` (written by the game) has
+every suit, weapon and part with its numbers, and **`10 - get game files for modding.bat`** takes original files out of the disc dump.
+
+- `src/port/mods.cpp` reads them and changes the tables (`boot_param.bpk`) in memory, never their size; `mods_window.cpp` is the list;
+  `include/u0081/port/mods_archive.h` hands files and tables to the game through the recomp's `translation.cpp`, over the translation's.
+  Without mods the game gets the same bytes as before. `U0081_MODS=0`: none at all.
+- What the columns mean is from the code that reads them; the list is at the top of `mods.cpp`.
+- `suit.txt` adds a suit: `mods_add_suits` gives it a row in the suit table, the loadouts, the weapons that fit and the tables of models,
+  moves and melee, `mods_add_texts` its name. The game takes the number of suits from its table and has unlock flags (and room in the
+  save) for 256; only `SupplyGetNum` and the search by code had 167 in them (`src/game/ms_base.cpp`). Where the code itself matters
+  (cutscenes, things only some suits do) `MsBase_GetCode` answers with its base's. The longer tables lie over the small files after them
+  in the update's package, which move into the US and Korean texts. Slots are kept in `u0081_suits.txt` beside the saves.
+- `weapons.txt` adds weapons: `mods_add_weapons` gives each a row in `weapon_base.prm`, two in `equip_base.prm` (its first half is who can carry a weapon, the second
+  who as a second one) and one in `wpn_info.csv`. The save has flags for 512 (0x9C2C). `Weapon_GetCode` (0x24D54) answers with the base's code except for the table of
+  models and the menus, because the names of effects are made from it; The number of weapons (0xD8C888) is a fixed 323 in the program: `WeaponTable_Load` sets it from the table now, and the shop's list, the table of
+  models and the menus go by it. `Weapon_FindByCode`, `SupplyGetNum`, `CArmsGetNum`, `CArmsGetNumAll`, `CArmsSetNum` and `GameIDGetBeginEnd` had 322 or 323 in them
+  (`src/game/ms_base.cpp`); how many are owned is a byte each at +8388 of the progress, with room for 512. `verify/shop_test.sh ... arms` asks what the shop's and the hangar's scripts ask. Slots are in
+  `u0081_weapons.txt` beside the saves. Test: `verify/weapons_test.sh`.
+- What a weapon fires is in a table of its own, `bullet_param.bin` in the update's package: a row for each weapon that does, under its code. The game makes a list of shots of it
+  when a battle loads (`0xD73C8`, 0xA80 bytes each, room for 256, 247 used), with the numbers from `weapon_base.prm`, and a suit asks for the shot by its weapon's number
+  (`0xD97D8`). Without one it never fires and uses no ammunition. `mods_add_shots` adds a copy of the base's row under the new weapon's code. Test: `verify/shots_test.sh`.
+- `model = sh_gm2_00` in `weapons.txt` puts a name into columns 5 and 6 (textures, model) of the new weapon's row in `wpn_info.csv`; the files are added as a suit's are.
+- A new suit can bring its own model (`model = hzk_00` in `suit.txt`): `mods_archive.h` puts its `.fpk` and `.tsb` into the last package
+  as new files, with a line each in its index (room for twelve) and their bytes past its end, which `ps3_fs_size_hook` moves for the game
+  only. In `unit_info.csv` columns 5 and 6 (textures, model) then name them; the moves stay the base's. Such a model has to have the same parts,
+  in the same order and with the same ids, as its base: while aiming, guarding and grappling the game copies the pose of a second skeleton,
+  from the base's motion files, onto it (`GiClump_BlendWith`), places as well as turns. All suits have one chest, arms and legs (thigh 3.694,
+  shin 5.137, upper arm 2.042, forearm 2.534); only skirts, neck, eye and nozzles are a suit's own. The Hizack is the Zaku II's (zk2_00).
+- Thruster flames are commands in the motions (`fcmd.xmb`: effect `lNzl_11b` at the part `vernier_backpack_left_00`, this big), all played by
+  A jet on a leg goes out as the leg turns it up (`ModelEffect_Follow`, 0x31B00). To find a part, the scene library's own address table has to be in r2.
+- Heat weapons' glow goes round three colours, twenty or ten times a second; `include/u0081/port/steady_glow.h` keeps that rhythm at a third of its strength (`kStrength`; 27 December: smooth wavering looked too much, one steady colour too dead) (`U0081_GLOW=0`: as the game has it).
+- A model has room for 32 flames, fading ones too; a full list gives a new flame an old one's place, and the old one jumps to the new one's part. `make_room` in `src/port/jets.cpp` picks the same nozzle's (six flames don't go evenly into 32, four did).
+- `src/port/shadow_map.cpp`: the sun's map stays put in the world instead of being laid out anew for each view, and nothing that throws a shadow into the picture is left out of it (`U0081_SHADOW_MAP=0`: the game's; `verify/shadow_map_test.sh`).
+- What makes its own light (shader `gi_picture`, solid: the monoeyes, small lamps) is drawn once more after the contact shadows (`look_lights` in `include/u0081/port/look_d3d12.h`).
+  0x37A84. `src/port/jets.cpp` puts a new suit's own there (`jet = ...` in `suit.txt`): each command once for every jet that burns with that
+  flame, on the chest, a shin and so on. A model is known by its joints' rest matrices. The game keeps 32 running effects a suit. Test: `verify/jets_test.sh`.
+- A suit's shield hangs on the part E2DC5B6E of its left forearm, and the motions say where on the arm that is, whatever the model says (every suit
+  holds it along the forearm, to the degree). `shield = at x y z faces x y z` in `suit.txt` puts a new suit's where its own arm is, and flat against it: `src/port/shield_mount.cpp`,
+  after 0x826288 and 0x82609C have placed the parts. Test: `verify/shield_mount_test.sh`.
+- The backpack's nozzles are on two joints (parents of `vernier_backpack_left_00`/`_right_00`) that every motion turns, both alike, by up to 24 degrees on a GM and
+  41 on a Zaku II, and never moves. A new suit's nozzle meshes go on those joints; `nozzles = at x y z` puts the joints where its own nozzles start
+  (`shield_mount.cpp`) and `on nozzle_left` lets a jet turn along. Test: `verify/nozzles_test.sh`.
+- A new suit on its base's skeleton has the very same rest matrices, so jets, shield and nozzles also look at the model's name (`model_named`: +4C of the model file).
+- A sabre on the back never goes away when it is drawn: 0x13AD.. hides `joint_saber_backpack_right`/`_left` only for the weapon's "default user" (`wpn_info.csv`
+  column 61, weapon +B0), and that is `none` for all 322 weapons.
+- `side = Federation` or `Zeon` in `suit.txt` is the suit record's faction (+0x2C), the one number the shop, suit selection, battles and rooms go by.
+- Weapons have `for_sale` (record byte 0x23, read by 0x1618C): 0 keeps one out of the shop, 2 (only from mods) puts it there from the start. Else an unlock list (`turn_event_*.xmb`, by points) has to have it;
+  the Hizack's rifle, shields and heat hawk are finished but in none of them. A suit that is bought comes without weapons; `ms_wpn_set.prm` is for the others.
+- In the game's packages an entry's name belongs to the offset and size **before** it. Mods go by the real names (`guf_00.tsb` is the
+  Gouf's textures); the `translation\` folder goes by the names one further on.
+- The game's own copy of `game.arb` on the PS3's hard disk can end up holding a mod's file. `hdd0\u0081_replaced.txt` notes what was ever
+  replaced, and those are always read from the disc.
+- Online, a number made from the changed tables and files is mixed into the version rooms are found by (`sceNpMatching2.c` in
+  `tools/patch_port.py`), so only players with the same ones meet.
+- Tests: `verify/mods_test.sh` (the real tables, and packages read as the game reads them), `verify/mods_online_test.c`, `verify/suit_test.sh` (new suits through
+  the game's own loading code, in the memory of a real battle).
+- `verify/shop_test.sh` opens the game's own suit shop (its script, by its own script engine) with a new suit in it: the whole list, buying
+  and selling it, and everything the menus ask about an owned suit against the one it is made from.
+
 ## Playing over LAN
 
 The startup window has a **LAN play** window beside it: Off, Host, Join or Steam, your name, your address to give away,
@@ -65,6 +127,9 @@ joins the same Radmin VPN or Hamachi network first.
   source. `build\game\steam_log.txt` tells what happened. Tests: `server/friends_test.go`, `verify/steam_tunnel_test.sh` (real servers
   and game network code, two rooms at once and a room of eight, with delay and loss), `verify/steam_api_check.cpp` (against Valve's
   headers), `verify/fake_steam.cpp` (stands in for Steam, for the window and the helper together).
+- A room can wait for players as long as it likes. The game gives up a socket for good on any error but "nothing yet", and Windows
+  says "timed out" after the 30 s the game sets, so whoever joined later was never heard: wrong rank, and the mission didn't start
+  (`sysNet.c` in `tools/patch_port.py`; test: `verify/lan_quiet_test.c`). `run_log.txt` says "still listening" instead.
 - `lan_motion_<port>.bin` records how the suits move while playing online; `tools/lan_motion.py` reads it.
 - Players can run at different frame rates: online, the game goes by a clock the players share, and `src/port/frame_clock.cpp`
   keeps each PC's right however long Windows has been running.
@@ -239,7 +304,9 @@ Ghidra drafts of every function (`4 - ghidra drafts.bat`, output in `ghidra\draf
 
 | Offset | Contents |
 |---|---|
-| 0x000C | points (float) |
+| 0x000C | seconds played (float) |
+| 0x0018 | points to spend; in memory the free mission object +2834 |
+| 0x001C | all points ever earned (+2838), which unlocking goes by |
 | 0x0784 | the player's units: LoadoutDesc records of 0x54 bytes; an empty slot is team_pos 0xFFFF and all else 0 |
 | 0x6E28 | one "done" byte per unlock-event table entry (2 = fired) |
 | 0x7328 | suit unlock flags, one byte per suit index |
@@ -287,7 +354,7 @@ again from what the game last drew, with everything moved part of the way from t
 
 ## The debug window (the - key)
 
-`src/port/debug_window.cpp`, commands in `src/port/console.cpp`; nothing in it is saved. Besides damage and god mode it switches off
+`src/port/debug_window.cpp`, commands in `src/port/console.cpp`; nothing in it is saved but points for the shop (`src/port/points.cpp`). Besides damage and god mode it switches off
 the edge of the map (`src/port/map_edge.cpp`): the four walls round a mission's area are collision group 10, and the player's
 steps leave that group out. `verify/map_edge_battle.sh` tries it with the game's own code on a saved battle, `verify/map_edge_test.sh` tests it.
 
@@ -364,11 +431,28 @@ frame's passes), `shader_programs.py` (makes `src/render/programs.inc`). Checks:
   the card's memory held, and for a frame effects were gone or cut out, at the top or all over. What comes into use is now kept just
   before the game first draws on it (`about_to_draw`), and if there still is nothing to start from, the game's own frame is shown.
   To test such a thing here, fill the twins with junk first: a fresh one is all zeros and hides it.
-- The whole scene once more at half the size in a corner, while many effects are on (fixed 25 December): when the game goes over to the
+- The whole scene once more, smaller, in the top left corner, while many effects are on (fixed 27 December; recorded in a battle with v148): the
+  game counts its effects (0x857D08) and from 2,000 on draws them into a picture of 640x360, from 4,000 on into only the top left 320x180 of it,
+  then 256x144, then 160x90, and reads back just as much. The engine handed over the whole picture whatever size was asked for; now only that
+  part (`color_snapshot` with `g_rsx_snap_w`, in `tools/patch_port.py`; the log says `only that part of it`). Recordings leave out the copying of
+  the depth (0x2090000 to 0x5AF0000), so in a replay effects show through suits then; in the game they don't.
+  Hot air has its own way there: it looks through a copy of the picture it is being drawn into, and that was still copied whole, so each patch of
+  hot air near the camera (a suit boosting away over it) showed the scene half as big, and the game's own smear (0x846AC8) kept that on the screen for
+  a dozen frames. That copy is only the part asked for as well since 28 December (`own_part` in `tools/patch_port.py`; the log says `drawn into, is
+  read as`). Checked on a recording of it: the second flame is gone, and the explosion it stood in front of is there.
+  Between two frames of different size the smoothing blended how the view lies on the picture (after the 512 numbers), so the ghost came back for
+  one picture, at 480x270; that is always the newest frame's now (`as_now` in `src/port/smooth.cpp`).
+- The same looks could come from another fault, never seen in a battle but shut out (25 and 27 December): when the game goes over to the
   small picture it tells the chip its place and rows first and its size last. Looked up in between, `eng_surface_get` made it at the size
   of the one before, 1280x720, and kept it from then on, being the larger; the effects then filled a quarter of it. A picture wider than
   its rows is no longer kept (`eng_wider_than_rows` in `tools/patch_port.py`); the log says `more than its rows ... hold` when it is
-  asked for, and from where. To see it in the replay, call `eng_current_surface()` when method 0x200 comes with 640 wide.
+  asked for, and from where. Since 27 December only a draw or a clear settles a picture's size, never a passing look (`s_surface_peek`).
+- The display's numbers are squares with a strip of digits moved behind them by a constant. That was blended between frames too, so while a countdown ran
+  (taking in supplies) most pictures at 120 and up had half of one digit and half of the next. A picture that has gone on by 0.4 of what is seen of it
+  is now one or the other; what slides goes on sliding (`src/port/picture_slide.h`, `verify/picture_slide_test.cpp`).
+- With thousands of pieces of smoke the drawing thread has no time for all pictures between (10 to 13 ms a frame) and the game fell to 38 to 48 frames a second,
+  unnoticed, as only waiting for the graphics card counted. `Share::late` goes down to one halfway (120 a second) when the game's own frames come late.
+  The graphics card itself was up to 86% busy then at 1440p and 165; 62% of its work was smoke and flames.
 - The game fades a scene in and out with a black box hung around the camera. Going by the camera's move the box was too far off to be
   the same as in the frame before, so while the camera turned it slid aside in the pictures between, and the lit hangar behind the main
   menu showed beside it (after a save is chosen). What is at the same place on the screen in both frames is now the same thing, however

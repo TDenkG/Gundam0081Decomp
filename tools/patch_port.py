@@ -2,6 +2,8 @@
 
     patch_port.py PROJECT_DIR OUT_DIR TOOLKIT_VIDEO_DIR
 
+translation.cpp  the mods folder (src/port/mods.cpp): its files and changed tables too, once the startup window is closed.
+
 hdtex.cpp     F9 no longer switches HD textures; the startup window and Main Options do.
 launcher.cpp  has more settings (ultrawide, LOD distance, draw distance, contact shadows, suit shadows, anti-aliasing), a line about
               the keys, and hands its choices to Main Options (src/port/settings_window.cpp).
@@ -14,7 +16,12 @@ rsx_d3d12_engine.c  (the toolkit's) a memory leak: each new polygon-offset slope
               And its thread for writing the command lists is on by default with four
               or more logical processors, at any resolution (RSX_ENCODE_THREAD=0: off).
 
+sceNpMatching2.c  (the toolkit's) only players with the same mods find each other.
+
 psnr.c        (the toolkit's) sends the online server's password.
+
+sysNet.c      (the toolkit's) a socket that has heard nothing for as long as the game set (30 s) says "nothing yet", as a
+              console does, not "timed out": the game's thread ended there, and a room that had waited 30 s was deaf.
 
 np_psnr.c     (the toolkit's) LAN play: with PS3_NET_RELAY=1 everything goes through the host's server.
 
@@ -40,6 +47,77 @@ CHANGES = {
          "const bool down = false;   /* decomp build: in Main Options */"),
         ("}  // namespace\n\n#endif /* _WIN32 */", "}  // namespace\n\nextern \"C\" void u0081_hdtex_want(int on) { g_wanted = on != 0; }\n\n#endif /* _WIN32 */"),
         (" (F9 switches HD/original)", ""),
+        # the mods' textures (mods\\<name>\\textures): over the pack's, and with HD textures off as well; those in "textures hd" only with them on
+        ("    bool bad = false;\n    uint64_t last_use", "    bool bad = false, mod = false, hd = false;   /* hd: only with HD textures on */\n    uint64_t last_use"),
+        ("std::mutex g_lock;\n", "std::mutex g_lock;\nstd::atomic<unsigned> g_mods{0};\n"),
+        ("uint32_t rd32(const uint8_t* p) {",
+         "/* later mods over earlier ones; the engine's thread may be asking meanwhile */\n"
+         "void scan_mods()\n{\n    std::lock_guard<std::mutex> guard(g_lock);\n    unsigned n = 0;\n"
+         "    for (const auto& m : u0081::port::mods()) {\n        if (!m.on || !(m.textures + m.textures_hd)) continue;\n        std::error_code ec;\n        unsigned here = 0, sharp = 0;\n"
+         "        for (const bool hd : {true, false}) { ec.clear();   /* one in both: the plain one */\n        for (std::filesystem::directory_iterator it(m.dir / (hd ? \"textures hd\" : \"textures\"), ec), end; !ec && it != end; it.increment(ec)) {\n"
+         "            char name[80]; const std::wstring w = it->path().filename().wstring(); size_t i = 0;\n"
+         "            for (; i < w.size() && i < 79 && w[i] < 128; ++i) name[i] = (char)(w[i] >= 'A' && w[i] <= 'Z' ? w[i] + 32 : w[i]);\n            name[i] = 0;\n            Key k;\n"
+         "            if (i != w.size() || !parse_name(name, k)) { const auto u = it->path().filename().u8string(); fprintf(stderr, \"[mods] textures\\\\%s: not named as a texture of the game\\n\", (const char*)u.c_str()); continue; }\n"
+         "            ++(hd ? sharp : here); Entry& old = g_pack[k]; if (old.mod && old.file == it->path()) continue;   /* (HD textures switched on while playing: it may be in use) */\n"
+         "            Entry e; e.file = it->path(); e.mod = true; e.hd = hd; g_loaded_bytes -= old.bytes.size(); old = std::move(e);\n        } }\n"
+         "        fprintf(stderr, \"[mods] %s: %u textures, %u for HD textures\\n\", m.id.c_str(), here, sharp); n += here;\n    }\n    g_mods = n + (unsigned)g_plain.size();\n}\n\n"
+         "uint32_t rd32(const uint8_t* p) {"),
+        ("struct Entry {\n    std::string path;\n", "struct Entry {\n    std::string path;\n    std::filesystem::path file;   /* a mod's: any letters in it */\n"),
+        ('    FILE* f = fopen(e.path.c_str(), "rb");\n', '    FILE* f = e.mod ? _wfopen(e.file.c_str(), L"rb") : fopen(e.path.c_str(), "rb");\n'),
+        ("w < 4 || h < 4 || !g_on.load(std::memory_order_relaxed)) return 0;", "w < 4 || h < 4 || (!g_on.load(std::memory_order_relaxed) && !g_mods.load(std::memory_order_relaxed))) return 0;"),
+        ("        if (w >= 128 && h >= 128 && g_misses.size() < 100000) g_misses.insert(k);", "        if (g_on && w >= 128 && h >= 128 && g_misses.size() < 100000) g_misses.insert(k);"),
+        ("    if (e.bad) return 0;\n", "    if (e.bad || ((!e.mod || e.hd) && !g_on)) return 0;\n"),
+        ('fprintf(stderr, "[hdtex] unusable replacement: %s\\n", e.path.c_str());', 'fprintf(stderr, "[hdtex] unusable replacement: %s\\n", e.mod ? e.file.filename().string().c_str() : e.path.c_str());'),
+        ("void start(const char*)\n{\n", "void start_pack();\nvoid start(const char*)\n{\n    start_pack();\n    scan_plain();\n    scan_mods();\n    if (g_mods) rsx_draw_engine_set_texture_standin(standin, nullptr);\n}\nvoid start_pack()\n{\n"),
+        # the port's own repaint of a suit at the game's sizes (the Prototype Gouf's: translation\\game\\unit\\pgf_00\\textures), used wherever
+        # neither a mod nor the HD pack has the texture, and with HD textures off
+        ("size_t g_loaded_bytes = 0;\n", "size_t g_loaded_bytes = 0;\nstd::unordered_map<Key, Entry, KeyHash> g_plain;   /* the port's own, at the game's sizes */\n"),
+        ("    auto it = g_pack.find(k);\n    if (it == g_pack.end()) {\n", "    Entry* found = chosen(k);\n    if (!found) {\n"),
+        ("    Entry& e = it->second;\n", "    Entry& e = *found;\n"),
+        ("/* The engine's question, on its FIFO thread.",
+         "Entry* chosen(const Key& k)\n{\n    auto it = g_pack.find(k);\n    Entry* e = it == g_pack.end() ? nullptr : &it->second;\n    if (e && !e->bad && ((e->mod && !e->hd) || g_on)) return e;\n"
+         "    auto own = g_plain.find(k);\n    return own != g_plain.end() ? &own->second : e;\n}\n\n/* The engine's question, on its FIFO thread."),
+        ("/* ---- lifecycle ---",
+         "/* before anything asks; returns how many */\nunsigned scan_plain()\n{\n    std::lock_guard<std::mutex> guard(g_lock);\n    std::error_code ec, e2;\n"
+         "    for (std::filesystem::directory_iterator u(\"translation/game/unit\", ec), end; !ec && u != end; u.increment(ec)) { e2.clear();\n"
+         "        for (std::filesystem::directory_iterator it(u->path() / \"textures\", e2); !e2 && it != end; it.increment(e2)) {\n"
+         "            Key k; if (!parse_name(it->path().filename().string().c_str(), k) || g_plain.count(k)) continue;\n"
+         "            Entry& e = g_plain[k]; e.file = it->path(); e.mod = true;\n        }\n    }\n"
+         "    if (!g_plain.empty()) fprintf(stderr, \"[hdtex] %zu textures of the port's own, at the game's sizes\\n\", g_plain.size());\n    return (unsigned)g_plain.size();\n}\n\n/* ---- lifecycle ---"),
+        ("    const size_t n = scan();\n", "    size_t n;\n    { std::lock_guard<std::mutex> guard(g_lock); n = scan(); }\n"),
+        ('#include "rsx_draw_engine.h"\n', '#include "rsx_draw_engine.h"\n#include "u0081/port/mods.h"\n'),
+    ],
+    # The mods folder (src/port/mods.cpp). The archives are looked at once the startup window has been closed: what is on in its
+    # list of mods counts for this run.
+    "translation.cpp": [
+        ('#include "port_extension.h"\n', '#include "port_extension.h"\n#include "u0081/port/mods.h"\n'),
+        ("/* translation\\<local name> files become overrides of package `host`\n", '#include "u0081/port/mods_archive.h"\n\n/* translation\\<local name> files become overrides of package `host`\n'),
+        ("    std::sort(m.begin(), m.end(), [](const Span& x, const Span& y) { return x.a < y.a; });\n    for (const Span& s : m)\n", "    mods_managed(A, f, base, m);\n    std::sort(m.begin(), m.end(), [](const Span& x, const Span& y) { return x.a < y.a; });\n    for (const Span& s : m)\n"),
+        ("    A.base = base;\n    if (keep_open)", "    mods_into(A, f, base);\n    A.base = base;\n    if (keep_open)"),
+        ("    load_patches(use);\n", "    load_patches(use);\n    u0081::port::mods_files_done();\n    if (!extra_.empty()) { ps3_fs_size_hook = mods_size; ps3_fs_read_hook = read_hook; }\n"),
+        # files of mods past the package's end
+        ("extern uint8_t* vm_base;\n", "extern int64_t (*ps3_fs_size_hook)(const char* gpath, int64_t host_size);\nextern uint8_t* vm_base;\n"),
+        ("    (void)want;\n    apply_text_spacing();\n", "    got = mods_past_end(path, off, buf, want, got);\n    apply_text_spacing();\n"),
+        ("size_t read_hook(const char* path, uint64_t off,", "size_t mods_past_end(const char* path, uint64_t off, uint8_t* buf, size_t want, size_t got);\nsize_t read_hook(const char* path, uint64_t off,"),
+        ("#include <vector>\n", "#include <vector>\n#include <map>\n"),
+        ("struct Register {\n    Register()\n    {\n        PortExtensionCallbacks cb{};\n        cb.prepare = translation_prepare;\n        port_extension_register(&cb);\n    }\n} g_register;\n\n}  // namespace",
+         "}  // namespace\n\n/* called by launcher.cpp, after its window */\nextern \"C\" void u0081_translation_prepare(const char* elf) { translation_prepare(elf); }\n\n"
+         "/* the tables as they are before any mod: the translation's (Prototype Gouf), or the update's own */\n"
+         "bool u0081_base_tables(std::string& out)\n{\n    const auto read = [&](const std::string& p, uint64_t at, uint64_t n) {\n        FILE* f = fopen(p.c_str(), \"rb\");\n        if (!f) return false;\n"
+         "        if (!n) { _fseeki64(f, 0, SEEK_END); n = (uint64_t)_ftelli64(f); }\n        bool ok = n && n < 1u << 26;\n        if (ok) { out.resize((size_t)n); _fseeki64(f, (int64_t)at, SEEK_SET); ok = fread(&out[0], 1, out.size(), f) == out.size(); }\n        fclose(f);\n        return ok;\n    };\n"
+         "    const char* off = getenv(\"U0081_TRANSLATION\");\n    if (!(off && off[0] == '0') && read(\"translation/patch/patch0200/boot_param/boot_param.bpk\", 0, 0)) return true;\n"
+         "    const char* hdd = getenv(\"PS3_HDD0_ROOT\");\n    if (!hdd || !*hdd) return false;\n    char dec[1200];\n"
+         "    const std::string host = (std::filesystem::path(hdd) / \"game\" / \"BLJS10050\" / \"USRDIR\" / \"patch\" / \"patch0200_arb.sdat\").string();\n"
+         "    const char* plain = edat_resolve(host.c_str(), dec, sizeof dec);\n    if (!plain || !read(plain, 0, 0x18) || out.compare(0, 4, \"BfPk\")) return false;\n"
+         "    const uint8_t* h = (const uint8_t*)out.data();\n    const uint64_t at = (uint64_t)(h[6] << 8 | h[7]) * 0x800 + be32(h + 0x10), size = be32(h + 0x14);\n    return size && read(plain, at, size);\n}"),
+    ],
+    # Players with other suit or weapon numbers don't find each other: a number made from the mods is mixed into the game's own
+    # version in the room and in the search (attribute 0x4C), and taken out again before the game sees it. 0 without mods.
+    "sceNpMatching2.c": [
+        ("static void attrs_read_int(m2_attrs* out, u32 arr, u32 n)\n{\n", "extern uint32_t u0081_mods_online(void);   /* src/port/mods.cpp */\nstatic u32 mods_mix(u16 id, u32 v) { return id == 0x4C ? v ^ u0081_mods_online() : v; }\n\nstatic void attrs_read_int(m2_attrs* out, u32 arr, u32 n)\n{\n"),
+        ("a->num = vm_read32(arr + i * 8 + 4);", "a->num = mods_mix(id, vm_read32(arr + i * 8 + 4));"),
+        ("            rb_32(r, arr + k * 8 + 4, a->num);", "            rb_32(r, arr + k * 8 + 4, mods_mix(a->id, a->num));"),
+        ("        op->ifl[i].num = vm_read32(ifl + i * 12 + 8);", "        op->ifl[i].num = mods_mix(op->ifl[i].id, vm_read32(ifl + i * 12 + 8));"),
     ],
     # While a border or the title bar is dragged, or the window's menu is open, Windows keeps the thread that owns the window until the
     # mouse is let go. Here that is the one that gives the game its 60 screen ticks a second, so everything stopped, sound too, and
@@ -78,7 +156,7 @@ CHANGES = {
         ('if (s.gfx == 1) _putenv_s("RSX_ANISO", "1");', 'if (!strcmp(kGfx[s.gfx].value, "low")) _putenv_s("RSX_ANISO", "1");'),
         # more settings, kept with the decomp's own (src/port/display_settings.cpp)
         ('extern "C" { int g_u0081_fps60 = 0; }',
-         'extern "C" { int g_u0081_fps60 = 0; int u0081_display_get(int); void u0081_display_set(int, int); void u0081_display_save(void); void u0081_keys_beside(void*); int u0081_keys_message(void*); void u0081_lan_beside(void*); int u0081_lan_message(void*); int u0081_lan_ready(void*); const char* u0081_keys_line(void); }'),
+         'extern "C" { int g_u0081_fps60 = 0; int u0081_display_get(int); void u0081_display_set(int, int); void u0081_display_save(void); void u0081_keys_beside(void*); int u0081_keys_message(void*); void u0081_lan_beside(void*); int u0081_lan_message(void*); void u0081_mods_beside(void*); int u0081_mods_message(void*); void u0081_translation_prepare(const char*); int u0081_lan_ready(void*); const char* u0081_keys_line(void); }'),
         ('    { "60 FPS",                "60" },\n',
          '    { "60 FPS",                "60" },\n    { "120 FPS",               "120" },\n    { "144 FPS",               "144" },\n    { "165 FPS",               "165" },\n'),
         ('g_u0081_fps60 = f && !strcmp(f, "60");', 'g_u0081_fps60 = f && atoi(f) >= 60;   /* above 60 the game goes on at 60: src/port/smooth.cpp draws the pictures between */'),
@@ -117,8 +195,10 @@ CHANGES = {
         ("176, 298, 90, 28, ID_PLAY);", "176, 454, 90, 28, ID_PLAY);"),
         ("274, 298, 90, 28, ID_QUIT);", "274, 454, 90, 28, ID_QUIT);"),
         ("    case WM_CLOSE:\n        g_result = 0;", "    case WM_APP + 81: SetDlgItemTextA(w, ID_KEYLINE, u0081_keys_line()); return 0;   /* another key was chosen */\n    case WM_CLOSE:\n        g_result = 0;"),
-        ("    ShowWindow(w, SW_SHOW);\n    SetForegroundWindow(w);\n", "    ShowWindow(w, SW_SHOW);\n    SetForegroundWindow(w);\n    u0081_keys_beside(w);\n    u0081_lan_beside(w);\n"),
-        ("        if (IsDialogMessageA(w, &m)) continue;   /* Tab", "        if (u0081_keys_message(&m) || u0081_lan_message(&m)) continue;\n        if (IsDialogMessageA(w, &m)) continue;   /* Tab"),
+        ("    ShowWindow(w, SW_SHOW);\n    SetForegroundWindow(w);\n", "    ShowWindow(w, SW_SHOW);\n    SetForegroundWindow(w);\n    u0081_keys_beside(w);\n    u0081_lan_beside(w);\n    u0081_mods_beside(w);\n"),
+        ("void launcher_prepare(const char*)\n{\n", "void launcher_prepare(const char* elf)\n{\n"),
+        ("    apply(g_s);\n}\n\n/* ---- 60 FPS", "    apply(g_s);\n    u0081_translation_prepare(elf);   /* the game's archives, now that the mods are chosen */\n}\n\n/* ---- 60 FPS"),
+        ("        if (IsDialogMessageA(w, &m)) continue;   /* Tab", "        if (u0081_keys_message(&m) || u0081_lan_message(&m) || u0081_mods_message(&m)) continue;\n        if (IsDialogMessageA(w, &m)) continue;   /* Tab"),
         ("RECT r = { 0, 0, 380, 340 };", "RECT r = { 0, 0, 380, 496 };"),
         ("        if (LOWORD(wp) == ID_PLAY) { read_controls(w);", "        if (LOWORD(wp) == ID_PLAY && !u0081_lan_ready(w)) return 0;   /* LAN play: src/port/lan_window.cpp */\n        if (LOWORD(wp) == ID_PLAY) { read_controls(w);"),
         ("        save(g_s);", "        save(g_s); u0081_display_save();"),
@@ -138,6 +218,29 @@ CHANGES = {
          "extern \"C\" void u0081_launch_set(int o, int i) { if (i < 0 || i >= kLists[o].n) return; g_s.*kLists[o].now = i; save(g_s); }\n\n#endif /* _WIN32 */"),
     ],
     "rsx_d3d12_engine.c": [
+        # only the top left of a colour target, for a draw that reads no more of it (see g_rsx_snap_w in rsx_draw_engine.c)
+        ("static u32 eng_color_snapshot(void* user, u32 surface)\n{\n    (void)user;\n    EngObj* t = eng_obj(surface);\n    if (!t || !t->res) return 0;\n",
+         "u32 g_rsx_snap_w, g_rsx_snap_h;\n"
+         "static u32 eng_color_part(u32 surface, u32 gw, u32 gh)\n{\n"
+         "    EngObj* t = eng_obj(surface);\n    if (!t || !t->res || s_rec_count >= ENG_MAX_RECORDS) return 0;\n"
+         "    const float fx = eng_obj_fx(surface);\n    u32 w = fx == 1.0f ? gw : sc_dimf(gw, fx), h = fx == 1.0f ? gh : sc_dimf(gh, fx);\n"
+         "    if (w > t->w) w = t->w;\n    if (h > t->h) h = t->h;\n"
+         "    static struct { u32 surface, gw, gh, part; } pool[64]; static u32 n, next;\n"
+         "    u32 at = 0; while (at < n && !(pool[at].surface == surface && pool[at].gw == gw && pool[at].gh == gh)) at++;\n"
+         "    if (at < n) { EngObj* d = eng_obj(pool[at].part); if (!d || !d->res || d->retired || d->kind != OBJ_SNAPSHOT || d->w != w || d->h != h || d->fmt != t->fmt || d->faces != 1) pool[at].part = 0; }\n"
+         "    if (at == n || !pool[at].part) {\n"
+         "        const DXGI_FORMAT fmt = t->fmt;\n"
+         "        ID3D12Resource* r = make_texture(fmt, w, h, 1, 1, D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_COPY_DEST, NULL);\n"
+         "        const u32 part = r ? eng_obj_add(r, OBJ_SNAPSHOT, fmt, w, h, 1, 1, D3D12_RESOURCE_STATE_COPY_DEST) : 0;\n        if (!part) return 0;\n"
+         "        s_obj[part - 1].gw = gw; s_obj[part - 1].gh = gh;\n"
+         "        eng_write_srv(part, r, fmt, 1, 1, D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING);\n"
+         "        if (at == n) { if (n < 64) n++; else at = next++ % 64u; }\n"
+         "        pool[at].surface = surface; pool[at].gw = gw; pool[at].gh = gh; pool[at].part = part;\n    }\n"
+         "    EngRecord* r = eng_rec_new();\n    memset(r, 0, sizeof *r);\n    r->kind = ENG_REC_FACE_COPY;\n    r->depth = surface;\n    r->resolve_dst = pool[at].part;\n    return pool[at].part;\n}\n"
+         "static u32 eng_color_snapshot(void* user, u32 surface)\n{\n    (void)user;\n    if (g_rsx_snap_w && g_rsx_snap_h) return eng_color_part(surface, g_rsx_snap_w, g_rsx_snap_h);\n    EngObj* t = eng_obj(surface);\n    if (!t || !t->res) return 0;\n"),
+        ("            CALL(s_list, CopyTextureRegion, &dl, 0, 0, 0, &sl, NULL);\n            break; }\n        case ENG_REC_COLOR_COPY: {\n",
+         "            const D3D12_BOX part = { 0, 0, 0, dst->w, dst->h, 1 };   /* (all of it for a side of a cube) */\n"
+         "            CALL(s_list, CopyTextureRegion, &dl, 0, 0, 0, &sl, &part);\n            break; }\n        case ENG_REC_COLOR_COPY: {\n"),
         # while a border is dragged the picture is stretched to the window, and made at its new size ten times a second, not at every step
         ("    eng_window_resized();                 /* a size changed by the drag */\n",
          "    { static ULONGLONG at; const ULONGLONG now = GetTickCount64(); if (now - at >= 100) { at = now; eng_window_resized(); } }   /* (the last size: the pump, s_moved) */\n"),
@@ -164,6 +267,8 @@ CHANGES = {
         ("        case ENG_REC_UPLOAD: {\n            EngObj* o = eng_owner(r->depth);\n", "        case ENG_REC_SUN: sun_encode(r, rec + to); break;\n        case ENG_REC_UPLOAD: {\n            EngObj* o = eng_owner(r->depth);\n"),
         ("    if (!vertex_count || !stride) return;\n    if (s_rec_count >= ENG_MAX_RECORDS) { s_dropped++; return; }\n    u32 vb_off = 0, ib_off = 0;\n",
          "    if (!vertex_count || !stride) return;\n    look_draw();\n    if (s_rec_count >= ENG_MAX_RECORDS) { s_dropped++; return; }\n    u32 vb_off = 0, ib_off = 0;\n"),
+        ("    r->ib_off = ib_off; r->index_count = indices ? index_count : 0;\n    r->vis = s_vis_cur;\n    eng_record_mv(r);\n", "    r->ib_off = ib_off; r->index_count = indices ? index_count : 0;\n    r->vis = s_vis_cur;\n    eng_record_mv(r);\n    look_drawn(r);\n"),
+        ("    r->ib_off = ib_off; r->index_count = index_count;\n    r->vis = s_vis_cur;\n    eng_record_mv(r);\n", "    r->ib_off = ib_off; r->index_count = index_count;\n    r->vis = s_vis_cur;\n    eng_record_mv(r);\n    look_drawn(r);\n"),
         ("|| !s_buf[buffer - 1]) return;\n    if (s_rec_count >= ENG_MAX_RECORDS) { s_dropped++; return; }\n    EngRecord* r = eng_rec_new();\n    *r = s_pending;\n    r->kind = ENG_REC_DRAW;",
          "|| !s_buf[buffer - 1]) return;\n    look_draw();\n    if (s_rec_count >= ENG_MAX_RECORDS) { s_dropped++; return; }\n    EngRecord* r = eng_rec_new();\n    *r = s_pending;\n    r->kind = ENG_REC_DRAW;"),
         ("    s_scale = 1.0f;\n    if (e && *e) {\n        const float f = (float)atof(e);\n        if (f >= 0.5f && f <= 8.0f) s_scale = f;\n",
@@ -314,6 +419,60 @@ CHANGES = {
         ("    int evicted = 0;\n    if (slot == ENG_MAX_SURFACES) {\n",
          "    if (eng_wider_than_rows(want_fmt, want_w, pitch)) { static u32 logs = 0; if (PS3_LOG_FIRST(logs, 8)) fprintf(stderr, \"[rsx engine] surface 0x%08X made at %ux%u, more than its rows of %u bytes hold: only until its real size is known (frame %u, draw %u, from %+lld)\\n\", offset, want_w, want_h, pitch, g.frames, g.guest_draws, (long long)((const char*)__builtin_return_address(0) - (const char*)&rsx_draw_engine_method)); }\n"
          "    int evicted = 0;\n    if (slot == ENG_MAX_SURFACES) {\n"),
+        # The same again on a boost over Augusta: looked up between its width and its height, the small picture was made at 640x720, which its
+        # rows do hold, and kept, twice as tall as what is drawn into it. So only a draw or a clear settles a picture's size: one made at a
+        # passing look is made anew if it turns out larger than what is drawn, and a passing look never replaces one that has been drawn on.
+        ("    u8 mixed;               /* seen with both classes: a scene target for good */\n} eng_surface;\n",
+         "    u8 mixed;               /* seen with both classes: a scene target for good */\n    u8 drawn;               /* decomp build: a draw or a clear has asked for it, not only a passing look */\n} eng_surface;\nstatic int s_surface_peek;   /* decomp build: the lookup under way is only a look */\n"),
+        ("    u32 slot = ENG_MAX_SURFACES;\n    int mixed = 0;\n    for (u32 i = 0; i < g.n_surfaces; i++)\n        if (g.surfaces[i].location == location && g.surfaces[i].offset == offset) {\n",
+         "    if (s_surface_peek)\n        for (u32 i = 0; i < g.n_surfaces; i++)\n            if (g.surfaces[i].location == location && g.surfaces[i].offset == offset && g.surfaces[i].handle && g.surfaces[i].drawn &&\n                (g.surfaces[i].pitch == 64u) == (pitch == 64u)) { g.surfaces[i].last_use = g.frames; return i; }\n"
+         "    u32 slot = ENG_MAX_SURFACES;\n    int mixed = 0;\n    for (u32 i = 0; i < g.n_surfaces; i++)\n        if (g.surfaces[i].location == location && g.surfaces[i].offset == offset) {\n"),
+        ("                /* Made for the other class (a shadow-scaled target bound by\n",
+         "                if (!s_surface_peek && !s->drawn && (s->w != want_w || s->h != want_h)) {\n"
+         "                    static u32 logs = 0; if (PS3_LOG_FIRST(logs, 8)) fprintf(stderr, \"[rsx engine] surface 0x%08X was made at %ux%u by a passing look: made anew at %ux%u (frame %u, draw %u)\\n\", offset, s->w, s->h, want_w, want_h, g.frames, g.guest_draws);\n"
+         "                    if (slot == ENG_MAX_SURFACES) slot = i;\n                    continue;\n                }\n"
+         "                /* Made for the other class (a shadow-scaled target bound by\n"),
+        ("                g.surfaces[i].last_use = g.frames;\n                return i;\n            }\n            if (slot == ENG_MAX_SURFACES) slot = i;   /* the first at this offset */\n",
+         "                g.surfaces[i].last_use = g.frames;\n                if (!s_surface_peek) s->drawn = 1;\n                return i;\n            }\n            if (slot == ENG_MAX_SURFACES) slot = i;   /* the first at this offset */\n"),
+        ("    s->shadow = (u8)(shadow ? 1 : 0);\n    s->mixed = (u8)(mixed || (evicted ? 0 : s->mixed));\n",
+         "    s->shadow = (u8)(shadow ? 1 : 0);\n    s->drawn = (u8)!s_surface_peek;\n    s->mixed = (u8)(mixed || (evicted ? 0 : s->mixed));\n"),
+        ("    if (g.surfaces[first].pitch != sf.color_pitch[sel]) {",
+         "    if (g.surfaces[first].pitch != sf.color_pitch[sel] && !(s_surface_peek && g.surfaces[first].drawn)) {"),
+        ("        if (g.surfaces[slot].pitch != sf.color_pitch[i + 1]) {",
+         "        if (g.surfaces[slot].pitch != sf.color_pitch[i + 1] && !(s_surface_peek && g.surfaces[slot].drawn)) {"),
+        ("    u32 slots[RSX_BE_MAX_COLOR_TARGETS];\n    return eng_current_target_set(slots) ? slots[0] : ENG_INVALID;\n",
+         "    u32 slots[RSX_BE_MAX_COLOR_TARGETS];\n    s_surface_peek = 1;\n    const u32 n = eng_current_target_set(slots);\n    s_surface_peek = 0;\n    return n ? slots[0] : ENG_INVALID;\n"),
+        # The scene once more, smaller, in the top left corner, on a boost or two explosions at once: the more effects there are, the less
+        # of the small picture the game uses. 0x857D08 counts them: from 2000 on all 640x360 of it, from 4000 on only 320x180, then 256x144,
+        # then 160x90, always its top left, and reads back no more than that. The whole picture was handed over whatever size was asked for.
+        # (For depth that was right all along: eng_zdepth_copy_size.)
+        ("static u32 sink_bind_textures(const u32* target_slots, u32 n_targets,\n                              u32 current_zslot,\n",
+         "extern u32 g_rsx_snap_w, g_rsx_snap_h;   /* decomp build: color_snapshot is to copy only the top left of this size */\n"
+         "static u32 sink_bind_textures(const u32* target_slots, u32 n_targets,\n                              u32 current_zslot,\n"),
+        ("        if (sampled >= 0) {\n            const u32 view = g.be->surface_view\n                ? g.be->surface_view(g.be->user, g.surfaces[sampled].handle,\n",
+         "        if (sampled >= 0 && t.width && t.height && t.width <= g.surfaces[sampled].w && t.height <= g.surfaces[sampled].h &&\n"
+         "            (t.width < g.surfaces[sampled].w || t.height < g.surfaces[sampled].h) && !t.cubemap && t.pitch == g.surfaces[sampled].pitch && g.be->color_snapshot) {\n"
+         "            g_rsx_snap_w = t.width; g_rsx_snap_h = t.height;\n"
+         "            const u32 part = g.be->color_snapshot(g.be->user, g.surfaces[sampled].handle);\n"
+         "            g_rsx_snap_w = g_rsx_snap_h = 0;\n"
+         "            if (part) {\n"
+         "                static u32 logs = 0; if (PS3_LOG_FIRST(logs, 8)) fprintf(stderr, \"[rsx engine] surface 0x%08X (%ux%u) is read as %ux%u: only that part of it (frame %u)\\n\", t.offset, g.surfaces[sampled].w, g.surfaces[sampled].h, t.width, t.height, g.frames);\n"
+         "                const u32 view = g.be->surface_view ? g.be->surface_view(g.be->user, part, t.remap & 0xFFFFu, t.format) : 0;\n"
+         "                textures[u] = view ? view : part;\n                continue;\n            }\n        }\n"
+         "        if (sampled >= 0) {\n            const u32 view = g.be->surface_view\n                ? g.be->surface_view(g.be->user, g.surfaces[sampled].handle,\n"),
+        # Hot air looks through a copy of the picture it is drawn into: there too no more than the part the game asks for (27 December
+        # only had the pictures that are read once they are finished, so each patch of hot air showed the whole scene again, smaller).
+        ("                u32 snap = eng_feedback_shared(&g.surfaces[i]) ? g.surfaces[i].feedback : 0;\n",
+         "                static u32 s_own_part[ENG_MAX_SURFACES];   /* decomp build: of which size the kept copy is; 0: the whole */\n"
+         "                const u32 own_part = t.width && t.height && t.width <= g.surfaces[i].w && t.height <= g.surfaces[i].h && (t.width < g.surfaces[i].w || t.height < g.surfaces[i].h) &&\n"
+         "                                     !t.cubemap && t.pitch == g.surfaces[i].pitch ? (u32)t.width << 16 | t.height : 0;\n"
+         "                if (g.surfaces[i].feedback && s_own_part[i] != own_part) g.surfaces[i].feedback = 0;\n"
+         "                if (own_part) { static u32 logs = 0; if (PS3_LOG_FIRST(logs, 4)) fprintf(stderr, \"[rsx engine] surface 0x%08X (%ux%u), drawn into, is read as %ux%u: only that part of it (frame %u)\\n\", t.offset, g.surfaces[i].w, g.surfaces[i].h, t.width, t.height, g.frames); }\n"
+         "                u32 snap = eng_feedback_shared(&g.surfaces[i]) ? g.surfaces[i].feedback : 0;\n"),
+        ("                    snap = g.be->color_snapshot\n                        ? g.be->color_snapshot(g.be->user, g.surfaces[i].handle) : 0;\n",
+         "                    g_rsx_snap_w = own_part >> 16; g_rsx_snap_h = own_part & 0xFFFFu;\n"
+         "                    snap = g.be->color_snapshot\n                        ? g.be->color_snapshot(g.be->user, g.surfaces[i].handle) : 0;\n"
+         "                    g_rsx_snap_w = g_rsx_snap_h = 0; s_own_part[i] = own_part;\n"),
         # The surroundings for the reflections on suits, six pictures of 512x512, were drawn anew for every picture, though only the clouds
         # in them move, and slowly. Every fourth frame does; it was a seventh of the graphics card's work at 720p.
         ("static u32 eng_cube_targets(const rsx_dsp_texture* t)\n{\n",
@@ -371,6 +530,33 @@ CHANGES = {
         ('            printf("[psnr] connection lost\\n");\n', '            printf("[psnr] connection lost\\n"); u0081_lan_problem(2);\n'),
     ],
     # the online server's password goes with HELLO (server/public.go)
+    # The game reads its two datagram sockets on threads of their own, with SO_RCVTIMEO at 30 s. BSD ends such a wait with EWOULDBLOCK
+    # and the thread (0x37BBFC, 0x37B6FC) reads on; Winsock ends it with WSAETIMEDOUT, and for anything but EWOULDBLOCK the thread
+    # returns for good. Whoever joined a room later than that was not heard: wrong rank, and the mission never started.
+    # On a stream WSAETIMEDOUT can also be a dead connection, so it only counts once that time has passed.
+    "sysNet.c": [
+        ("    int           listening;\n", "    int           listening;\n    uint32_t      rcv_ms;   /* SO_RCVTIMEO, 0: none */\n"),
+        ("            s_sockets[i].listening = 0;\n", "            s_sockets[i].listening = 0;\n            s_sockets[i].rcv_ms = 0;\n"),
+        ("    s_sockets[slot].vport = s_sockets[s].vport;\n", "    s_sockets[slot].vport = s_sockets[s].vport;\n    s_sockets[slot].rcv_ms = s_sockets[s].rcv_ms;\n"),
+        ("static int set_nonblocking(host_socket_t fd, int on)\n{\n",
+         "#ifdef _WIN32\n#define RECV_START() const uint64_t recv_t0 = GetTickCount64()\n#define RECV_FAIL(s) recv_fail(s, recv_t0)\n"
+         "static int32_t recv_fail(int32_t s, uint64_t t0)\n{\n"
+         "    const uint32_t ms = s_sockets[s].rcv_ms;\n"
+         "    if (WSAGetLastError() == WSAETIMEDOUT && ms && GetTickCount64() - t0 + 100 >= ms) {\n"
+         "        printf(\"[sys_net] socket %d: nothing for %u s, still listening\\n\", s, ms / 1000);\n"
+         "        return fail(SYS_NET_EWOULDBLOCK);\n    }\n    return host_fail();\n}\n"
+         "#else\n#define RECV_START() ((void)0)\n#define RECV_FAIL(s) host_fail()\n#endif\n\n"
+         "static int set_nonblocking(host_socket_t fd, int on)\n{\n"),
+        ("    int n = recv(s_sockets[s].host_fd, (char*)tmp, (int)cap, host_recv_flags(flags));\n", "    RECV_START();\n    int n = recv(s_sockets[s].host_fd, (char*)tmp, (int)cap, host_recv_flags(flags));\n"),
+        ("        if (tmp != stack) free(tmp);\n        return n == HOST_SOCKET_ERROR ? host_fail() : fail(SYS_NET_EWOULDBLOCK);\n", "        const int32_t r = n == HOST_SOCKET_ERROR ? RECV_FAIL(s) : fail(SYS_NET_EWOULDBLOCK);\n        if (tmp != stack) free(tmp);\n        return r;\n"),
+        ("    int n = recv(s_sockets[s].host_fd, GUEST_PTR(EA(buf), char*), (int)len, host_recv_flags(flags));\n", "    RECV_START();\n    int n = recv(s_sockets[s].host_fd, GUEST_PTR(EA(buf), char*), (int)len, host_recv_flags(flags));\n"),
+        ("    if (net_trace() && n != HOST_SOCKET_ERROR) trace(\"recv\", s, n, NULL);\n    return n == HOST_SOCKET_ERROR ? host_fail() : n;\n", "    if (n == HOST_SOCKET_ERROR) return RECV_FAIL(s);\n    if (net_trace()) trace(\"recv\", s, n, NULL);\n    return n;\n"),
+        ("        alen = sizeof(a);\n        vm_note_host_write(", "        alen = sizeof(a);\n        RECV_START();\n        vm_note_host_write("),
+        ("        if (n == HOST_SOCKET_ERROR) return host_fail();\n        if (s_sockets[s].p2p && n > 0) {\n", "        if (n == HOST_SOCKET_ERROR) return RECV_FAIL(s);\n        if (s_sockets[s].p2p && n > 0) {\n"),
+        ("            case SYS_NET_SO_RCVTIMEO: ret = set_timeout(fd, SO_RCVTIMEO, v_ea, optlen); break;\n",
+         "            case SYS_NET_SO_RCVTIMEO:\n                ret = set_timeout(fd, SO_RCVTIMEO, v_ea, optlen);\n"
+         "                if (ret == 0) s_sockets[s].rcv_ms = optlen >= 16 ? (uint32_t)(vm_read64(v_ea) * 1000ull + vm_read64(v_ea + 8) / 1000ull) : (uint32_t)val;\n                break;\n"),
+    ],
     "psnr.c": [
         ('#include "psnr.h"\n', '#include "psnr.h"\n#include "u0081/port/sha256.h"\n'),
         ("    uint8_t hello[30] = {0};\n", "    uint8_t hello[62] = {0};\n    const char* password = getenv(\"PSNR_PASSWORD\");\n"),
@@ -382,7 +568,7 @@ CHANGES = {
 project, out, toolkit = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True)
 for name, changes in CHANGES.items():
-    src = open(os.path.join(toolkit if name.startswith("rsx_") else os.path.join(toolkit, "..", "network") if name.startswith("np_") else os.path.join(toolkit, "..", "network", "psnr") if name == "psnr.c" else project, name), "rb").read()
+    src = open(os.path.join(toolkit if name.startswith("rsx_") else os.path.join(toolkit, "..", "network") if name.startswith(("np_", "sceNp", "sysNet")) else os.path.join(toolkit, "..", "network", "psnr") if name == "psnr.c" else project, name), "rb").read()
     for old, new in changes:
         if src.count(old.encode()) != 1:
             sys.exit(f"patch_port: {name} has changed: expected one '{old}'")

@@ -1,5 +1,5 @@
 // debug_window.cpp -- cheats: a small window opened and closed with the - key (or the one chosen, keys.cpp), with a switch for the edge of the map and a
-// line to type the other commands in (console.h). Nothing here is saved; everything is the original's when the game starts.
+// line to type the other commands in (console.h). Nothing here is saved but points for the shop; everything is the original's when the game starts.
 // It has a thread of its own, and while it is open the keyboard doesn't reach the game, like options_window.cpp's.
 #include "u0081/port/console.h"
 #include "u0081/port/display.h"
@@ -23,7 +23,7 @@ extern "C" int u0081_debug_open(void) { return g_open.load(std::memory_order_rel
 namespace u0081::port {
 #ifdef _WIN32
 namespace {
-enum { ID_EDGE = 101, ID_BACK, ID_TEXT, ID_LINE, ID_KEYLINE, ID_CLOSE, TIMER = 1 };
+enum { ID_EDGE = 101, ID_BACK, ID_TEXT, ID_LINE, ID_KEYLINE, ID_CLOSE, ID_POINTS, ID_ADD, TIMER = 1 };
 HWND g_game; HFONT g_font; int g_dpi = 96; std::string g_last;
 int px(int v) { return MulDiv(v, g_dpi, 96); }
 
@@ -83,12 +83,15 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         HWND e = add(w, "COMBOBOX", "", CBS_DROPDOWNLIST | WS_TABSTOP, 130, 16, 170, 120, ID_EDGE);
         SendMessageA(e, CB_ADDSTRING, 0, LPARAM("On (original)")); SendMessageA(e, CB_ADDSTRING, 0, LPARAM("Off - walk past it"));
         add(w, "BUTTON", "Take me back", BS_PUSHBUTTON | WS_TABSTOP, 310, 15, 90, 26, ID_BACK);
-        add(w, "EDIT", "", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 16, 54, 384, 190, ID_TEXT);
-        add(w, "STATIC", "Command:", 0, 16, 257, 70, 20, -1);
-        SendMessageA(add(w, "EDIT", "", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 90, 254, 310, 24, ID_LINE), EM_LIMITTEXT, 120, 0);
-        say(w, "Type a command and press Enter. Lasts until the game closes.\n" + console_run("help"));
-        add(w, "STATIC", "", 0, 16, 295, 280, 20, ID_KEYLINE);
-        add(w, "BUTTON", "Close", BS_PUSHBUTTON | WS_TABSTOP, 310, 290, 90, 28, ID_CLOSE);
+        add(w, "EDIT", "", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 16, 88, 384, 190, ID_TEXT);
+        add(w, "STATIC", "Points for the shop:", 0, 16, 54, 114, 20, -1);
+        SendMessageA(add(w, "EDIT", "100000", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 130, 51, 170, 24, ID_POINTS), EM_LIMITTEXT, 12, 0);
+        add(w, "BUTTON", "Add points", BS_PUSHBUTTON | WS_TABSTOP, 310, 50, 90, 26, ID_ADD);
+        add(w, "STATIC", "Command:", 0, 16, 291, 70, 20, -1);
+        SendMessageA(add(w, "EDIT", "", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 90, 288, 310, 24, ID_LINE), EM_LIMITTEXT, 120, 0);
+        say(w, "Type a command and press Enter. Lasts until the game closes, except points.\n" + console_run("help"));
+        add(w, "STATIC", "", 0, 16, 329, 280, 20, ID_KEYLINE);
+        add(w, "BUTTON", "Close", BS_PUSHBUTTON | WS_TABSTOP, 310, 324, 90, 28, ID_CLOSE);
         SetTimer(w, TIMER, 15, nullptr);
         return 0; }
     case WM_TIMER:
@@ -97,6 +100,7 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_COMMAND:
         if (LOWORD(wp) == ID_EDGE && HIWORD(wp) == CBN_SELCHANGE) run_line(w, SendMessageA(HWND(lp), CB_GETCURSEL, 0, 0) == 1 ? "edge off" : "edge on");
         if (LOWORD(wp) == ID_BACK && HIWORD(wp) == BN_CLICKED) run_line(w, "back");
+        if (LOWORD(wp) == ID_ADD && HIWORD(wp) == BN_CLICKED) { char t[32] = {}; GetDlgItemTextA(w, ID_POINTS, t, sizeof t); run_line(w, (std::string("points ") + t).c_str()); }
         if (LOWORD(wp) == ID_CLOSE && HIWORD(wp) == BN_CLICKED) close_window(w);
         return 0;
     case WM_CLOSE: close_window(w); return 0;                     // hidden, never destroyed: the key brings it back
@@ -110,7 +114,7 @@ void run() {
     c.hCursor = LoadCursorA(nullptr, MAKEINTRESOURCEA(32512)); c.hbrBackground = HBRUSH(COLOR_BTNFACE + 1);
     RegisterClassExA(&c);
     const DWORD style = WS_CAPTION | WS_SYSMENU | WS_POPUP, ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
-    RECT r{0, 0, px(416), px(332)}; AdjustWindowRectEx(&r, style, FALSE, ex);
+    RECT r{0, 0, px(416), px(366)}; AdjustWindowRectEx(&r, style, FALSE, ex);
     HWND w = CreateWindowExA(ex, c.lpszClassName, "Gundam Senki 0081 - Debug", style, 0, 0, r.right - r.left, r.bottom - r.top, nullptr, nullptr, c.hInstance, nullptr);
     if (!w) { std::fprintf(stderr, "[debug] no window (error %lu)\n", GetLastError()); return; }
     std::fprintf(stderr, "[debug] ready: %s\n", key_name(kKeyDebug).c_str());

@@ -58,6 +58,7 @@ int32_t GiClump_FindPart(G<GiClump> self, uint32_t id) {
     int32_t found = -1;
     for (uint32_t i = 0; i < count && found < 0; ++i) if (rd32(parts + i * 0x40 + 0x3C) == id) found = int32_t(i);
     call(found < 0 ? 0x00815DF4 : 0x00815E1C, func_00815AE4, self.addr);
+    if (found < 0 && ((id & 0xFFFFFF00u) == kPartByNumber || (id & 0xFFFFFF00u) == kLimbByNumber) && (id & 0xFF) < count) return int32_t(id & 0xFF);      // (the port's: jets.cpp)
     return found;
 }
 

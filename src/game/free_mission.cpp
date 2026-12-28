@@ -22,6 +22,7 @@
 //   +0x14E98          int32  a once-only latch (0x12E14 / 0x12E3C)
 //   +0x14EA4          int32  a number; 13-16 and 20 are special (0x12D94)
 // Names stay neutral (by offset) where the use isn't established yet.
+#include "u0081/game/new_suits.h"
 #include "u0081/game/ms_base.h"
 #include "u0081/game/cparts.h"
 
@@ -184,8 +185,9 @@ int32_t FreeMission_CanBuySuit(uint32_t self, int32_t suit) {
     G<MsBaseRecord> rec = MsBase_Find(g_msBaseTable(), suit);
     if (!rec) return 0;
     if (rec->availability > 4) return 0;
+    if (new_suit_sold(suit)) return 1;       // a mod's new suit: nothing in the game would ever unlock it
     if (rec->licence == 0)
-        return int32_t(uint8_t(Progress_IsSuitAvailable(G<uint8_t>(self + kFmProgress), suit)));
+        return int32_t(uint8_t(Progress_IsSuitAvailable(G<uint8_t>(self + kFmProgress), suit_model(suit))));
     if (rd32(self + kFmDlcEnabled) == 0) return 0;
     const int32_t category = call<int32_t>(0x000150D8, func_00387528, uint32_t(0x00A64F40) /* "mscode" */);
     const uint32_t licences = rd32(0x016C3830);
@@ -519,7 +521,8 @@ int32_t FreeMission_CanBuyWeapon(uint32_t self, int32_t id) {
     const uint32_t rec = call<uint32_t>(0x000161C0, func_000232B8, rd32(kWpTablePtr), id);
     const int32_t r = can_buy_common(self, id, rec, 0x00016230, 0x0001625C, 0x00D74170 /* -> "wpcode" */);
     if (r != -1) return r;
-    return int32_t(uint8_t(call<uint32_t>(0x0001628C, func_0001B93C, self + kFmProgress, uint32_t(id))));
+    if (rd8(rec + 0x23) == 2) return 1;      // (a mod's for_sale = 2: from the start; the game's own are 0 and 1)
+    return int32_t(uint8_t(call<uint32_t>(0x0001628C, func_0001B93C, self + kFmProgress, uint32_t(weapon_model(id)))));   // (a new weapon that isn't sold from the start: once its base is)
 }
 
 } // namespace u0081

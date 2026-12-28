@@ -19,6 +19,9 @@ void map_edge_frame(bool in_battle);
 // The damage of a hit with those applied. Exactly the damage given while they are off.
 float tweaked_damage(float damage, bool by_player, bool to_player);
 
+// "points": what there is to spend in the free mission shop, and more of it (points.cpp). Empty: only says how many.
+std::string console_points(const std::string& by);
+
 // Runs one typed line and returns what to show for it.
 std::string console_run(const std::string& line);
 } // namespace u0081::port

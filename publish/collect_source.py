@@ -20,7 +20,7 @@ DECOMP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(DEV, ".Actual 0081 D
 RECOMP = sys.argv[2] if len(sys.argv) > 2 else os.path.join(DEV, "0081 Battlefield Record")
 CODE = (".c", ".cpp", ".h", ".inc", ".py", ".sh", ".txt", ".md", ".csv", ".cmake", ".go", ".mod")
 FOLDERS = ("src", "include", "tools", "verify", "docs", "steam", "server")      # of the decomp; anything new there is named by new_folders()
-NOT_SOURCE = {"build", "external", "gamedata", "ghidra", "hdtex", "lan", "package", "package_files", "saves", "saves_second", "shader_cache",
+NOT_SOURCE = {"build", "external", "gamedata", "ghidra", "hdtex", "lan", "mods", "package", "package_files", "saves", "saves_second", "shader_cache",
               "shader_cache_second", "spu_miss", "translation"}
 PROJECT = ["CMakeLists.txt", "config.toml", "guest_arena.h", "hdtex.cpp", "hdtex_build.py", "hdtex_dxt.py", "hdtex_extract.py", "hdtex_inventory.py",
            "launcher.cpp", "lift_102.py", "main.cpp", "port_extension.cpp", "port_extension.h", "recompiled102_manifest.json", "stubs.cpp", "translation.cpp",
@@ -71,7 +71,7 @@ def translation():
                 p = os.path.join(d, f)
                 rel = os.path.relpath(p, os.path.join(RECOMP, "translation"))
                 if not re.fullmatch(r"lang_file_jp\w+\.xmb", f):
-                    notes.append("left out (game data): translation/" + rel.replace("\\", "/"))
+                    notes.append("left out (game data; publish/changes has what is changed in it): translation/" + rel.replace("\\", "/"))
                     continue
                 jp = japanese(open(p, "rb").read().decode("utf-8", "replace"))
                 if jp > 60:
@@ -113,7 +113,7 @@ def toolkit_patch():
     print("  %4d files  changed in the toolkit (patches/ps3recomp-ce.patch)" % patch.count(b"\ndiff --git") if not patch.startswith(b"diff") else "  %4d files  changed in the toolkit (patches/ps3recomp-ce.patch)" % (patch.count(b"\ndiff --git") + 1))
 
 
-BAD_NAME = re.compile(r"(\.(elf|bin|self|sprx|pkg|rap|rif|rifkey|edat|sdat|arb|bpk|iso|dds|tsb|cap|png|exe|dll|zip|rar|tgz|7z)|^PARAM\..*)$", re.I)
+BAD_NAME = re.compile(r"(\.(elf|bin|self|sprx|pkg|rap|rif|rifkey|edat|sdat|arb|bpk|iso|dds|tsb|fpk|cap|png|exe|dll|zip|rar|tgz|7z)|^PARAM\..*)$", re.I)
 
 
 def licence_keys():
@@ -158,9 +158,13 @@ def check():
             problems.append(n + ": a program")
         if has_key(data, keys):
             problems.append(n + ": has one of your DLC licence keys in it")
+        if re.search(rb"PSNR_PASSWORD=[A-Za-z0-9]", data):
+            problems.append(n + ": has the password of an online server in it")
         if len(data) > 20 << 20:
             problems.append("%s: %d MB, too big for source" % (n, len(data) >> 20))
         if n.endswith(".xmb"):
+            continue
+        if n.startswith("publish/changes/") and data[:8] in (b"U81CHG1\n", b"U81CHG2\n"):      # the port's changes only: see make_changes.py
             continue
         if b"\0" in data:
             problems.append(n + ": not text")
