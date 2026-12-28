@@ -58,3 +58,6 @@ disc/
 # Waiting to go up as README.md, and the text for the release page
 /publish/new README.md
 /publish/release notes.md
+# For the owner's PC only
+/MAKE PUBLIC PACKAGE.bat
+/PUBLISH TO GITHUB.bat
